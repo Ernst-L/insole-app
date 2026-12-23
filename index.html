@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f141c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Insole</title>
+<style>
+:root{
+  --bg:#0f141c; --panel:#161d28; --panel2:#1d2633; --line:#283343; --text:#e8edf4; --muted:#8a96a8;
+  --accent:#4da3ff; --good:#3ecf8e; --warn:#f5b642; --bad:#ef5350; --rec:#ff4d4f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:760px;margin:0 auto;padding:12px 14px 48px}
+header{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em}
+.grow{flex:1}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.pill.live{color:var(--good);border-color:#24533f;background:#12261e}
+.pill.demo{color:var(--accent);border-color:#24456b;background:#121f30}
+.pill.busy{color:var(--warn);border-color:#5a4720;background:#261f10}
+.pill.err{color:var(--bad);border-color:#5b2626;background:#2a1414}
+.batt{font-size:12px;color:var(--muted);white-space:nowrap}
+button,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+  padding:9px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button.primary{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:600}
+button.rec{color:var(--rec);border-color:#5b2626}
+button.rec.on{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:600}
+button:disabled{opacity:.4;cursor:default}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.notice{margin-bottom:12px;font-size:14px;color:var(--muted)}
+.notice b{color:var(--text)}
+.main{display:grid;grid-template-columns:minmax(140px,1fr) minmax(150px,1fr);gap:14px;align-items:start}
+#footBox{position:relative;min-width:0}
+.main>*{min-width:0}
+canvas#foot{width:100%;display:block;touch-action:none}
+.side{display:flex;flex-direction:column;gap:14px}
+.h{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
+.metric{margin-bottom:9px}
+.mrow{display:flex;justify-content:space-between;font-size:14px}
+.mrow b{font-variant-numeric:tabular-nums;font-weight:600}
+.bar{height:8px;background:var(--panel2);border-radius:5px;overflow:hidden;margin-top:3px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:5px;transition:width .08s linear}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--panel2);margin:4px 0}
+.split i{display:block;height:100%;transition:width .08s linear}
+.split .a{background:#4da3ff}.split .b{background:#f08a3c}
+.legend{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
+.legend b{color:var(--text);font-variant-numeric:tabular-nums}
+.stats{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.state{font-size:13px;color:var(--muted);min-height:18px}
+.actions{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin:12px 0}
+details{margin-top:10px}
+summary{cursor:pointer;padding:4px 0;font-weight:600;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸ ";color:var(--muted)}
+details[open] summary::before{content:"▾ "}
+.zgrid{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+.zrow{display:flex;gap:6px;justify-content:center}
+.zc{flex:0 1 31%;background:var(--panel2);border-radius:8px;padding:5px 7px;font-size:12px;font-variant-numeric:tabular-nums;position:relative;overflow:hidden}
+.zc span{color:var(--muted)}
+.zc b{float:right;font-weight:600}
+.zc i{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:0}
+.set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
+.set:last-child{border-bottom:0}
+.set small{display:block;color:var(--muted);font-size:12px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;border-radius:0;padding:7px 14px}
+.seg button.on{background:var(--accent);color:#06121f;font-weight:600}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.about{font-size:13px;color:var(--muted)}
+.about p{margin:6px 0}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+  background:#26303f;color:var(--text);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;
+  opacity:0;pointer-events:none;transition:all .2s;max-width:90vw;text-align:center;z-index:10}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.hidden{display:none!important}
+@media (max-width:360px){.main{grid-template-columns:1fr 1fr;gap:10px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>Insole</h1>
+  <span id="status" class="pill">Not connected</span>
+  <span id="batt" class="batt"></span>
+  <span class="grow"></span>
+  <div class="btns">
+    <button id="btnConnect" class="primary">Connect</button>
+    <button id="btnDemo">Demo</button>
+  </div>
+</header>
+
+<div id="noBt" class="card notice hidden">
+  <b>This browser can't use Bluetooth.</b> On iPhone, open this page in the free <b>Bluefy</b> app.
+  On a computer, use Chrome or Edge. <b>Demo</b> works everywhere.
+</div>
+
+<div class="card">
+  <div class="main">
+    <div id="footBox"><canvas id="foot"></canvas></div>
+    <div class="side">
+      <div>
+        <p class="h">Weight distribution</p>
+        <div class="state" id="loadState">Waiting for data</div>
+      </div>
+      <div id="regions"></div>
+      <div>
+        <p class="h">Edge</p>
+        <div class="split"><i class="a" id="splitA"></i><i class="b" id="splitB"></i></div>
+        <div class="legend"><span>Inside <b id="inPct">–</b></span><span><b id="outPct">–</b> Outside</span></div>
+      </div>
+      <div class="stats" id="stats"></div>
+    </div>
+  </div>
+</div>
+
+<div class="actions">
+  <button id="btnZero" disabled>Zero</button>
+  <button id="btnRec" class="rec" disabled>● Record</button>
+  <button id="btnExport" disabled>Export</button>
+</div>
+
+<div class="card">
+  <details id="zonesBox">
+    <summary>Zones (live mV)</summary>
+    <div class="zgrid" id="zgrid"></div>
+  </details>
+</div>
+
+<div class="card" style="margin-top:10px">
+  <details>
+    <summary>Settings</summary>
+    <div class="set"><div>Foot<small>Which boot the board is on</small></div>
+      <div class="seg"><button data-side="L">Left</button><button data-side="R">Right</button></div></div>
+    <div class="set"><div>Mirror zone layout<small>Use if pressing the inside shows up on the outside</small></div>
+      <input type="checkbox" id="optMirror"></div>
+    <div class="set"><div>Zone labels</div><input type="checkbox" id="optLabels"></div>
+    <div class="set"><div>Edit layout<small>Drag the zones on the foot. Pressing a zone rings it.</small></div>
+      <div class="btns" style="flex-wrap:nowrap;align-items:center"><button id="btnResetLayout">Reset</button><input type="checkbox" id="optEdit"></div></div>
+    <div class="set"><div>Scan rate</div>
+      <select id="optRate"><option>50</option><option>100</option><option>200</option><option>300</option></select></div>
+    <div class="set"><div>Zero offsets<small id="zeroInfo">None</small></div><button id="btnClearZero">Clear</button></div>
+    <div class="set"><div>Board<small>Turn the board off until reset</small></div><button id="btnSleep" disabled>Sleep</button></div>
+  </details>
+</div>
+
+<div class="card" style="margin-top:10px">
+  <details>
+    <summary>How the numbers work</summary>
+    <div class="about">
+      <p>Each zone is an FSR in a divider with 47 kΩ. The app turns its voltage into a relative conductance,
+      g = V / (3.3 V − V), which rises roughly in proportion to force. <b>Zero</b> stores each zone's
+      unloaded voltage (plus 25 mV of noise margin) and subtracts it.</p>
+      <p>Percentages are each region's share of the summed load. Toes = first row, forefoot = rows 2–3,
+      midfoot = row 4, heel = rows 5–6. Inside/outside uses the zone's side of the foot's centre line; centre zones count half.</p>
+      <p>The values are not calibrated to newtons or kilograms. Zones are not gain-matched.</p>
+      <p>CSV export holds raw mV for every frame plus the derived columns, and the zero offsets and zone positions in # lines at the top.</p>
+    </div>
+  </details>
+</div>
+
+</div>
+<div id="toast"></div>
+
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+
+// ---------------------------------------------------------------- constants
+const UUID = {
+  svc:  '45dc0001-3539-4d04-9686-9aab93f1d710',
+  data: '45dc0002-3539-4d04-9686-9aab93f1d710',
+  ctrl: '45dc0003-3539-4d04-9686-9aab93f1d710',
+  info: '45dc0004-3539-4d04-9686-9aab93f1d710',
+};
+const ZONES = [0, 1, 2, 3, 4, 5, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18];   // P lines, zone index order
+const ZI = Object.fromEntries(ZONES.map((p, i) => [p, i]));
+// Insole map, toe to heel, left to right, seen from above with the toes up.
+const GRID = [[10, 11], [0, 8, 12], [1, 4, 13], [2, 5, 18], [3, 7, 17], [16, 15]];
+const ROW_Y = [0.10, 0.25, 0.40, 0.56, 0.72, 0.88];
+const DEFAULT_CH2P = [0, 1, 2, 3, 4, 5, 7, 8, 18, 17, 16, 15, 13, 12, 11, 10];
+const REGIONS = [['Toes', 0.18], ['Forefoot', 0.48], ['Midfoot', 0.64], ['Heel', Infinity]];
+const VS = 3300, NOISE_MV = 25;
+const ASPECT = 1.9;           // foot box height / width
+const SIGMA = 0.12;           // heat blob radius, box-width units
+const GW = 44, GH = 84;       // heat grid
+const TRAIL_MS = 1500, MIN_TOTAL = 0.03;
+const HDR = 14, FRAME = 24;
+
+// Right foot seen from above, toes up (big toe on the left). x across, y from toe (0) to heel (1).
+const RIGHT_FOOT = [
+  [0.50, 1.00], [0.32, 0.98], [0.24, 0.92], [0.21, 0.84], [0.22, 0.74], [0.26, 0.64], [0.27, 0.55],
+  [0.22, 0.45], [0.15, 0.36], [0.12, 0.27], [0.13, 0.16], [0.17, 0.07], [0.25, 0.02], [0.34, 0.03],
+  [0.40, 0.08], [0.46, 0.07], [0.53, 0.08], [0.60, 0.11], [0.67, 0.14], [0.74, 0.19], [0.80, 0.25],
+  [0.84, 0.33], [0.84, 0.42], [0.81, 0.54], [0.79, 0.66], [0.78, 0.76], [0.76, 0.86], [0.70, 0.94],
+  [0.60, 0.99],
+];
+
+// ---------------------------------------------------------------- settings
+const S = Object.assign(
+  { side: 'R', mirror: false, labels: true, rate: 200, custom: null, tare: null },
+  JSON.parse(localStorage.getItem('insole.settings') || '{}'));
+const save = () => localStorage.setItem('insole.settings', JSON.stringify(S));
+
+// ---------------------------------------------------------------- geometry
+let G = null;
+
+function catmull(pts, seg = 10) {
+  const out = [], n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+    for (let s = 0; s < seg; s++) {
+      const t = s / seg, t2 = t * t, t3 = t2 * t;
+      out.push([0, 1].map(k => 0.5 * (2 * p1[k] + (-p0[k] + p2[k]) * t +
+        (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * t2 + (-p0[k] + 3 * p1[k] - 3 * p2[k] + p3[k]) * t3)));
+    }
+  }
+  return out;
+}
+
+function extentsAt(poly, y) {
+  let lo = 1, hi = 0;
+  for (let i = 0; i < poly.length; i++) {
+    const [x1, y1] = poly[i], [x2, y2] = poly[(i + 1) % poly.length];
+    if ((y1 <= y) !== (y2 <= y)) {
+      const x = x1 + (y - y1) / (y2 - y1) * (x2 - x1);
+      lo = Math.min(lo, x); hi = Math.max(hi, x);
+    }
+  }
+  return hi > lo ? [lo, hi] : [0.3, 0.7];
+}
+
+function defaultPositions(poly) {
+  const pos = {};
+  GRID.forEach((row, r) => {
+    const ids = S.mirror ? [...row].reverse() : row;
+    const f = ids.length === 2 ? [0.3, 0.7] : [0.2, 0.5, 0.8];
+    const [lo, hi] = extentsAt(poly, ROW_Y[r]);
+    ids.forEach((p, i) => { pos[p] = [lo + (hi - lo) * f[i], ROW_Y[r]]; });
+  });
+  return pos;
+}
+
+function buildGeometry() {
+  const base = S.side === 'R' ? RIGHT_FOOT : RIGHT_FOOT.map(([x, y]) => [1 - x, y]);
+  const poly = catmull(base);
+  const posMap = S.custom || defaultPositions(poly);
+  const pos = ZONES.map(p => posMap[p] || [0.5, 0.5]);
+  const medialDir = S.side === 'R' ? -1 : 1;           // medial side is toward smaller x on a right foot
+  const medial = pos.map(([x, y]) => {
+    const [lo, hi] = extentsAt(poly, y);
+    const d = (x - (lo + hi) / 2) / ((hi - lo) / 2) * medialDir;
+    return d > 0.15 ? 1 : d < -0.15 ? 0 : 0.5;
+  });
+  const region = pos.map(([, y]) => REGIONS.findIndex(([, max]) => y < max));
+  G = { poly, posMap, pos, medial, region, kernel: null };
+  buildKernel();
+  layoutCanvas();
+}
+
+function buildKernel() {
+  const k = new Float32Array(GW * GH * 16);
+  for (let j = 0; j < GH; j++) for (let i = 0; i < GW; i++) {
+    const x = (i + 0.5) / GW, y = (j + 0.5) / GH;
+    for (let z = 0; z < 16; z++) {
+      const dx = x - G.pos[z][0], dy = (y - G.pos[z][1]) * ASPECT;
+      k[(j * GW + i) * 16 + z] = Math.exp(-(dx * dx + dy * dy) / (2 * SIGMA * SIGMA));
+    }
+  }
+  G.kernel = k;
+}
+
+// ---------------------------------------------------------------- metrics
+const g = v => { v = Math.min(Math.max(v, 0), VS - 50); return v / (VS - v); };
+
+function metrics(mv) {
+  const loads = new Float32Array(16);
+  let total = 0, cx = 0, cy = 0, med = 0;
+  const reg = [0, 0, 0, 0];
+  for (let z = 0; z < 16; z++) {
+    const zero = S.tare ? S.tare[z] : 0;
+    const l = Math.max(0, g(mv[z]) - g(zero + NOISE_MV));
+    loads[z] = l; total += l;
+    cx += l * G.pos[z][0]; cy += l * G.pos[z][1];
+    med += l * G.medial[z];
+    reg[G.region[z]] += l;
+  }
+  if (total < MIN_TOTAL) return { loads, total, loaded: false };
+  return { loads, total, loaded: true, cx: cx / total, cy: cy / total,
+    reg: reg.map(r => r / total * 100), medial: med / total * 100 };
+}
+
+// ---------------------------------------------------------------- stream state
+const st = {
+  mode: 'idle', device: null, ctrl: null, userDisconnect: false, retries: 0,
+  chToZ: DEFAULT_CH2P.map(p => ZI[p]), devName: '', devRate: 0,
+  nextFrame: null, lost: 0, truncated: false, wraps: 0, lastT0: null,
+  vbat: null, acc: new Float64Array(16), accN: 0, cur: new Float32Array(16), hasData: false,
+  m: null, scale: 0.3, trail: [], cnt: 0, hz: 0, hzT: 0,
+  tare: null, rec: null, recLast: null, demoTimer: null, wake: null,
+};
+
+function resetStream() {
+  st.nextFrame = null; st.lost = 0; st.truncated = false; st.wraps = 0; st.lastT0 = null;
+  st.acc.fill(0); st.accN = 0; st.cnt = 0; st.hz = 0; st.hzT = performance.now(); st.trail = [];
+}
+
+function setChMap(ch2p) {
+  if (Array.isArray(ch2p) && ch2p.length === 16 && ch2p.every(p => p in ZI)) st.chToZ = ch2p.map(p => ZI[p]);
+}
+
+function decode(dv) {
+  if (dv.byteLength < HDR || dv.getUint8(0) !== 1) return;
+  const n = dv.getUint8(1), first = dv.getUint32(2, true), t0 = dv.getUint32(6, true);
+  const per = dv.getUint16(10, true), vb = dv.getUint16(12, true);
+  const fit = Math.floor((dv.byteLength - HDR) / FRAME);
+  if (fit < n) st.truncated = true;
+  if (st.lastT0 !== null && t0 + 2 ** 31 < st.lastT0) st.wraps++;
+  st.lastT0 = t0;
+  const tBase = (st.wraps * 2 ** 32 + t0) / 1e6;
+  if (st.nextFrame !== null) {
+    if (first > st.nextFrame) st.lost += first - st.nextFrame;
+    else if (first < st.nextFrame) { st.lost = 0; }          // board restarted its counter
+  }
+  st.nextFrame = first + n;
+  st.vbat = vb;
+  for (let k = 0; k < Math.min(n, fit); k++) {
+    const o = HDR + FRAME * k, mv = new Uint16Array(16);
+    for (let c = 0, b = o; c < 16; c += 2, b += 3) {
+      const b0 = dv.getUint8(b), b1 = dv.getUint8(b + 1), b2 = dv.getUint8(b + 2);
+      mv[st.chToZ[c]] = b0 | ((b1 & 0x0f) << 8);
+      mv[st.chToZ[c + 1]] = (b1 >> 4) | (b2 << 4);
+    }
+    onFrame(mv, tBase + k * per / 1e6, first + k);
+  }
+}
+
+function onFrame(mv, t, idx) {
+  for (let z = 0; z < 16; z++) st.acc[z] += mv[z];
+  st.accN++; st.cnt++;
+  if (st.tare) { for (let z = 0; z < 16; z++) st.tare.sum[z] += mv[z]; st.tare.n++; }
+  if (st.rec) {
+    if (st.rec.t0 === null) st.rec.t0 = t;
+    st.rec.t.push(t - st.rec.t0); st.rec.idx.push(idx); st.rec.mv.push(mv);
+  }
+}
+
+// ---------------------------------------------------------------- Bluetooth
+async function connect() {
+  if (!navigator.bluetooth) { $('noBt').classList.remove('hidden'); return; }
+  stopDemo();
+  try {
+    setStatus('busy', 'Choosing…');
+    const dev = await navigator.bluetooth.requestDevice({ filters: [{ services: [UUID.svc] }] });
+    st.device = dev; st.userDisconnect = false; st.retries = 0;
+    dev.addEventListener('gattserverdisconnected', onGattLost);
+    await openGatt();
+  } catch (e) {
+    setStatus('idle');
+    if (e.name !== 'NotFoundError') toast('Could not connect: ' + e.message);
+  }
+}
+
+async function openGatt() {
+  setStatus('busy', 'Connecting…');
+  const server = await st.device.gatt.connect();
+  const svc = await server.getPrimaryService(UUID.svc);
+  try {
+    const raw = await (await svc.getCharacteristic(UUID.info)).readValue();
+    const info = JSON.parse(new TextDecoder().decode(raw));
+    setChMap(info.ch2p);
+    st.devRate = info.rate || 0;
+    if ((info.side === 'L' || info.side === 'R') && info.side !== S.side && !S.custom) {
+      S.side = info.side; save(); buildGeometry(); syncSettingsUi();
+    }
+  } catch (e) { /* older firmware: keep the default map */ }
+  st.ctrl = await svc.getCharacteristic(UUID.ctrl);
+  const data = await svc.getCharacteristic(UUID.data);
+  data.addEventListener('characteristicvaluechanged', e => decode(e.target.value));
+  resetStream();
+  await data.startNotifications();
+  st.devName = st.device.name || 'Insole';
+  st.mode = 'live'; st.retries = 0;
+  setStatus('live', st.devName);
+  if (st.devRate !== S.rate) sendCtrl('rate ' + S.rate);
+  keepAwake();
+  syncButtons();
+}
+
+async function onGattLost() {
+  st.ctrl = null;
+  if (st.userDisconnect || st.mode === 'demo') return;
+  st.mode = 'reconnecting'; syncButtons();
+  while (st.retries < 5 && !st.userDisconnect) {
+    st.retries++;
+    setStatus('busy', `Reconnecting (${st.retries}/5)…`);
+    await new Promise(r => setTimeout(r, 800 * st.retries));
+    try { await openGatt(); return; } catch (e) { /* try again */ }
+  }
+  st.mode = 'idle';
+  setStatus('err', 'Disconnected');
+  syncButtons();
+}
+
+function disconnect() {
+  st.userDisconnect = true;
+  if (st.device && st.device.gatt.connected) st.device.gatt.disconnect();
+  st.mode = 'idle'; st.ctrl = null;
+  setStatus('idle'); syncButtons();
+}
+
+async function sendCtrl(text) {
+  if (!st.ctrl) return;
+  const data = new TextEncoder().encode(text);
+  try {
+    if (st.ctrl.writeValueWithResponse) await st.ctrl.writeValueWithResponse(data);
+    else await st.ctrl.writeValue(data);
+  } catch (e) { toast('Command failed: ' + e.message); }
+}
+
+async function keepAwake() {
+  try { if ('wakeLock' in navigator && !st.wake) st.wake = await navigator.wakeLock.request('screen'); } catch (e) {}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && st.mode !== 'idle') { st.wake = null; keepAwake(); }
+});
+
+// ---------------------------------------------------------------- demo
+// A skater's push: weight rolls heel -> ball of the foot and leans to the inside edge, then returns.
+function simFrame(t) {
+  const T = 1.8, ph = (t % T) / T;
+  const roll = ph < 0.7 ? ph / 0.7 : 1 - (ph - 0.7) / 0.3;
+  const ease = 0.5 - 0.5 * Math.cos(Math.PI * roll);
+  const ty = 0.86 - 0.58 * ease;
+  const [lo, hi] = extentsAt(G.poly, ty);
+  const inside = S.side === 'R' ? 0.32 : 0.68;
+  const tx = lo + (hi - lo) * (0.5 + (inside - 0.5) * ease + 0.06 * Math.sin(t * 2.3));
+  const amp = 1.6 + 0.6 * Math.sin(2 * Math.PI * ph);
+  const zmv = ZONES.map((p, z) => {
+    const dx = G.pos[z][0] - tx, dy = (G.pos[z][1] - ty) * ASPECT;
+    const l = amp * Math.exp(-(dx * dx + dy * dy) / (2 * 0.16 * 0.16)) + 0.04;
+    return 15 + VS * l / (1 + l) * 0.92 + (Math.random() - 0.5) * 12;
+  });
+  return DEFAULT_CH2P.map(p => Math.round(zmv[ZI[p]]));   // channel order, like the board
+}
+
+function encodePacket(first, tUs, perUs, frames) {
+  const buf = new DataView(new ArrayBuffer(HDR + FRAME * frames.length));
+  buf.setUint8(0, 1); buf.setUint8(1, frames.length);
+  buf.setUint32(2, first, true); buf.setUint32(6, tUs >>> 0, true);
+  buf.setUint16(10, perUs, true); buf.setUint16(12, 3910, true);
+  frames.forEach((v, k) => {
+    for (let c = 0, b = HDR + FRAME * k; c < 16; c += 2, b += 3) {
+      const a = v[c], bb = v[c + 1];
+      buf.setUint8(b, a & 0xff); buf.setUint8(b + 1, (a >> 8) | ((bb & 0xf) << 4)); buf.setUint8(b + 2, bb >> 4);
+    }
+  });
+  return buf;
+}
+
+function startDemo() {
+  if (st.mode === 'live') disconnect();
+  stopDemo();
+  setChMap(DEFAULT_CH2P);
+  resetStream();
+  st.mode = 'demo';
+  setStatus('demo', 'Demo');
+  const t0 = performance.now();
+  let made = 0;
+  st.demoTimer = setInterval(() => {
+    const rate = S.rate, per = Math.round(1e6 / rate);
+    const due = Math.floor((performance.now() - t0) / 1000 * rate);
+    if (due - made > rate) made = due - 7;                 // tab was asleep: skip ahead
+    while (due - made >= 7) {
+      const frames = [];
+      for (let k = 0; k < 7; k++) frames.push(simFrame((made + k) / rate));
+      decode(encodePacket(made, made * per, per, frames));
+      made += 7;
+    }
+  }, 30);
+  syncButtons();
+}
+
+function stopDemo() {
+  if (st.demoTimer) { clearInterval(st.demoTimer); st.demoTimer = null; }
+  if (st.mode === 'demo') { st.mode = 'idle'; setStatus('idle'); }
+  syncButtons();
+}
+
+// ---------------------------------------------------------------- canvas
+const cv = $('foot'), ctx = cv.getContext('2d');
+const heat = document.createElement('canvas'); heat.width = GW; heat.height = GH;
+const hctx = heat.getContext('2d'), himg = hctx.createImageData(GW, GH);
+let box = null, footPath = null, dpr = 1;
+
+const LUT = (() => {
+  const stops = [[0, [31, 78, 140, 0]], [0.08, [31, 78, 140, 150]], [0.3, [31, 162, 168, 220]],
+    [0.5, [123, 211, 137, 240]], [0.7, [246, 213, 92, 250]], [0.85, [240, 138, 60, 255]], [1, [224, 65, 58, 255]]];
+  const lut = new Uint8ClampedArray(256 * 4);
+  for (let i = 0; i < 256; i++) {
+    const v = i / 255;
+    let s = 0; while (s < stops.length - 2 && v > stops[s + 1][0]) s++;
+    const [a, ca] = stops[s], [b, cb] = stops[s + 1], f = (v - a) / (b - a);
+    for (let k = 0; k < 4; k++) lut[i * 4 + k] = ca[k] + (cb[k] - ca[k]) * f;
+  }
+  return lut;
+})();
+
+function layoutCanvas() {
+  if (!G) return;
+  const w = $('footBox').clientWidth;
+  const h = Math.min(w * 2.05, window.innerHeight * 0.66);
+  dpr = window.devicePixelRatio || 1;
+  cv.style.height = h + 'px';
+  cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+  const pad = 6, fh = Math.min(h - 2 * pad, (w - 2 * pad) / 0.74 * ASPECT);   // the outline spans ~74% of the box width
+  const fw = fh / ASPECT;
+  box = { x: (w - fw) / 2, y: (h - fh) / 2, w: fw, h: fh, cw: w, ch: h };
+  footPath = new Path2D();
+  G.poly.forEach(([x, y], i) => footPath[i ? 'lineTo' : 'moveTo'](box.x + x * box.w, box.y + y * box.h));
+  footPath.closePath();
+}
+new ResizeObserver(layoutCanvas).observe($('footBox'));
+
+const px = (x, y) => [box.x + x * box.w, box.y + y * box.h];
+
+function draw(now) {
+  if (!box) return;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, box.cw, box.ch);
+  ctx.fillStyle = '#111925';
+  ctx.fill(footPath);
+
+  const m = st.m;
+  if (m && m.loaded) {
+    const d = himg.data, k = G.kernel, L = m.loads, inv = 1 / st.scale;
+    for (let c = 0; c < GW * GH; c++) {
+      let h = 0;
+      for (let z = 0, o = c * 16; z < 16; z++) h += k[o + z] * L[z];
+      const li = Math.min(255, Math.round(h * inv * 255)) * 4;
+      d[c * 4] = LUT[li]; d[c * 4 + 1] = LUT[li + 1]; d[c * 4 + 2] = LUT[li + 2]; d[c * 4 + 3] = LUT[li + 3];
+    }
+    hctx.putImageData(himg, 0, 0);
+    ctx.save(); ctx.clip(footPath);
+    ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(heat, box.x, box.y, box.w, box.h);
+    ctx.restore();
+  }
+
+  // region boundaries
+  ctx.save(); ctx.clip(footPath);
+  ctx.strokeStyle = 'rgba(255,255,255,0.09)'; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+  for (let r = 0; r < 3; r++) {
+    const [, y] = px(0, REGIONS[r][1]);
+    ctx.beginPath(); ctx.moveTo(box.x, y); ctx.lineTo(box.x + box.w, y); ctx.stroke();
+  }
+  ctx.restore();
+  ctx.setLineDash([]);
+  ctx.strokeStyle = '#3b4a5e'; ctx.lineWidth = 1.5; ctx.stroke(footPath);
+
+  // zones
+  const edit = $('optEdit').checked;
+  let maxZ = -1;
+  if (edit && m && m.loaded) { let best = 0.05; m.loads.forEach((l, z) => { if (l > best) { best = l; maxZ = z; } }); }
+  ctx.font = `${edit ? 10 : 9}px -apple-system,system-ui,sans-serif`;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  G.pos.forEach(([x, y], z) => {
+    const [X, Y] = px(x, y);
+    if (edit) {
+      ctx.beginPath(); ctx.arc(X, Y, 12, 0, 7);
+      ctx.fillStyle = z === maxZ ? 'rgba(255,255,255,0.35)' : 'rgba(77,163,255,0.18)'; ctx.fill();
+      ctx.strokeStyle = z === maxZ ? '#fff' : '#4da3ff'; ctx.lineWidth = z === maxZ ? 2.5 : 1.5; ctx.stroke();
+      ctx.fillStyle = '#e8edf4'; ctx.fillText('P' + ZONES[z], X, Y);
+    } else {
+      ctx.beginPath(); ctx.arc(X, Y, 2.2, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fill();
+      if (S.labels) { ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillText('P' + ZONES[z], X, Y + 10); }
+    }
+  });
+
+  // centre of pressure + trail
+  const tr = st.trail;
+  while (tr.length && now - tr[0][2] > TRAIL_MS) tr.shift();
+  ctx.lineCap = 'round';
+  for (let i = 1; i < tr.length; i++) {
+    if (tr[i][2] - tr[i - 1][2] > 200) continue;
+    const a = 1 - (now - tr[i][2]) / TRAIL_MS;
+    const [x1, y1] = px(tr[i - 1][0], tr[i - 1][1]), [x2, y2] = px(tr[i][0], tr[i][1]);
+    ctx.strokeStyle = `rgba(255,255,255,${0.7 * a})`; ctx.lineWidth = 1 + 2.5 * a;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+  if (m && m.loaded) {
+    const [X, Y] = px(m.cx, m.cy);
+    ctx.beginPath(); ctx.arc(X, Y, 7, 0, 7);
+    ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#0f141c'; ctx.stroke();
+  }
+}
+
+// drag zones in edit mode
+let drag = -1;
+function canvasPoint(e) { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+cv.addEventListener('pointerdown', e => {
+  if (!$('optEdit').checked) return;
+  const [x, y] = canvasPoint(e);
+  let best = 24;
+  G.pos.forEach(([zx, zy], z) => { const [X, Y] = px(zx, zy), d = Math.hypot(X - x, Y - y); if (d < best) { best = d; drag = z; } });
+  if (drag >= 0) { cv.setPointerCapture(e.pointerId); e.preventDefault(); }
+});
+cv.addEventListener('pointermove', e => {
+  if (drag < 0) return;
+  const [x, y] = canvasPoint(e);
+  const nx = Math.min(1, Math.max(0, (x - box.x) / box.w)), ny = Math.min(1, Math.max(0, (y - box.y) / box.h));
+  S.custom = Object.assign({}, G.posMap, { [ZONES[drag]]: [nx, ny] });
+  G.posMap = S.custom; G.pos[drag] = [nx, ny];
+});
+const endDrag = () => {
+  if (drag < 0) return;
+  drag = -1; save(); buildGeometry();
+};
+cv.addEventListener('pointerup', endDrag);
+cv.addEventListener('pointercancel', endDrag);
+
+// ---------------------------------------------------------------- side panel
+$('regions').innerHTML = REGIONS.map(([name], i) =>
+  `<div class="metric"><div class="mrow"><span>${name}</span><b id="r${i}">–</b></div><div class="bar"><i id="rb${i}"></i></div></div>`).join('');
+
+function buildZoneGrid() {
+  $('zgrid').innerHTML = GRID.map(row => {
+    const ids = S.mirror ? [...row].reverse() : row;
+    return `<div class="zrow">${ids.map(p => `<div class="zc"><span>P${p}</span><b id="zv${p}">–</b><i id="zb${p}"></i></div>`).join('')}</div>`;
+  }).join('');
+}
+
+function battText(mv) {
+  if (!mv) return 'USB / no cell';
+  const tbl = [[3400, 0], [3600, 8], [3700, 25], [3750, 40], [3800, 52], [3850, 63], [3900, 72], [4000, 85], [4100, 94], [4200, 100]];
+  let pct = mv <= tbl[0][0] ? 0 : 100;
+  for (let i = 1; i < tbl.length; i++) if (mv < tbl[i][0]) {
+    const [a, pa] = tbl[i - 1], [b, pb] = tbl[i]; pct = pa + (pb - pa) * (mv - a) / (b - a); break;
+  }
+  return `🔋 ${Math.round(pct)}% · ${(mv / 1000).toFixed(2)} V`;
+}
+
+const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+function updateDom(now) {
+  const m = st.m, streaming = st.mode === 'live' || st.mode === 'demo';
+  if (!streaming || !st.hasData) $('loadState').textContent = streaming ? 'Waiting for data' : 'Connect, or try Demo';
+  else $('loadState').textContent = m.loaded ? 'Share of load' : 'No load';
+  REGIONS.forEach((_, i) => {
+    const v = m && m.loaded ? m.reg[i] : null;
+    $('r' + i).textContent = v === null ? '–' : Math.round(v) + '%';
+    $('rb' + i).style.width = (v || 0) + '%';
+  });
+  const med = m && m.loaded ? m.medial : null;
+  $('inPct').textContent = med === null ? '–' : Math.round(med) + '%';
+  $('outPct').textContent = med === null ? '–' : Math.round(100 - med) + '%';
+  $('splitA').style.width = (med === null ? 0 : med) + '%';
+  $('splitB').style.width = (med === null ? 0 : 100 - med) + '%';
+
+  const parts = [];
+  if (streaming) {
+    parts.push(`${Math.round(st.hz)} Hz`, `${st.lost} lost`);
+    if (st.truncated) parts.push('⚠ packets cut short (MTU)');
+  }
+  if (st.rec) parts.push(`rec ${st.rec.t.length} frames`);
+  $('stats').textContent = parts.join(' · ');
+  $('batt').textContent = streaming && st.vbat !== null ? battText(st.vbat) : '';
+
+  if (st.rec) $('btnRec').textContent = '■ Stop ' + fmtTime((now - st.rec.start) / 1000);
+
+  if ($('zonesBox').open) {
+    ZONES.forEach((p, z) => {
+      const el = $('zv' + p); if (!el) return;
+      el.textContent = st.hasData ? Math.round(st.cur[z]) : '–';
+      $('zb' + p).style.width = m ? Math.min(100, m.loads[z] / st.scale * 100) + '%' : '0';
+    });
+  }
+}
+
+// ---------------------------------------------------------------- main loop
+let lastDom = 0;
+function tick(now) {
+  requestAnimationFrame(tick);
+  if (st.accN > 0) {
+    for (let z = 0; z < 16; z++) st.cur[z] = st.acc[z] / st.accN;
+    st.acc.fill(0); st.accN = 0; st.hasData = true;
+    st.m = metrics(st.cur);
+    const peak = Math.max(...st.m.loads);
+    st.scale = Math.max(0.3, peak, st.scale * 0.995);
+    if (st.m.loaded) st.trail.push([st.m.cx, st.m.cy, now]);
+  }
+  const pn = performance.now();
+  if (pn - st.hzT > 1000) { st.hz = st.cnt * 1000 / (pn - st.hzT); st.cnt = 0; st.hzT = pn; }
+  if (st.tare && now > st.tare.until) finishZero();
+  draw(now);
+  if (now - lastDom > 66) { updateDom(now); lastDom = now; }
+}
+
+// ---------------------------------------------------------------- actions
+function startZero() {
+  st.tare = { sum: new Float64Array(16), n: 0, until: performance.now() + 1000 };
+  toast('Zeroing: keep the foot off the insole…');
+}
+function finishZero() {
+  const t = st.tare; st.tare = null;
+  if (t.n < 10) { toast('No data to zero'); return; }
+  S.tare = Array.from(t.sum, s => Math.round(s / t.n)); save();
+  st.scale = 0.3; syncSettingsUi();
+  toast('Zeroed');
+}
+
+function toggleRec() {
+  if (st.rec) {
+    st.recLast = Object.assign(st.rec, { end: Date.now() }); st.rec = null;
+    $('btnRec').textContent = '● Record';
+    toast(`Recorded ${st.recLast.t.length} frames (${fmtTime(st.recLast.t.at(-1) || 0)})`);
+  } else {
+    st.rec = { start: performance.now(), date: new Date(), t0: null, t: [], idx: [], mv: [],
+      device: st.mode === 'demo' ? 'Demo' : st.devName, rate: S.rate };
+  }
+  $('btnRec').classList.toggle('on', !!st.rec);
+  syncButtons();
+}
+
+function buildCsv(r) {
+  const P = ZONES.map(p => 'P' + p);
+  const f3 = v => v.toFixed(3);
+  const head = [
+    '# FS-INS-16Z insole recording',
+    `# date,${r.date.toISOString()}`,
+    `# device,${r.device}`,
+    `# side,${S.side}`,
+    `# rate_hz,${r.rate}`,
+    `# frames_lost,${r.idx.reduce((n, v, i) => n + (i && v > r.idx[i - 1] + 1 ? v - r.idx[i - 1] - 1 : 0), 0)}`,
+    `# zero_mV,${(S.tare || ZONES.map(() => 0)).join(',')}`,
+    `# zone,${P.join(',')}`,
+    `# zone_x,${G.pos.map(p => f3(p[0])).join(',')}`,
+    `# zone_y,${G.pos.map(p => f3(p[1])).join(',')}`,
+    '# load = g(mV) - g(zero_mV + 25) with g(v) = v / (3300 - v), clamped at 0. Relative and uncalibrated.',
+    '# cop_x/cop_y: 0..1 in the foot box (y = 0 at the toe). Empty when unloaded.',
+    ['t_s', 'frame', ...P.map(p => p + '_mV'), ...P.map(p => p + '_load'), 'total_load', 'cop_x', 'cop_y',
+      ...REGIONS.map(([n]) => n.toLowerCase() + '_pct'), 'inside_pct'].join(','),
+  ];
+  const lines = [head.join('\n') + '\n'];
+  for (let i = 0; i < r.t.length; i++) {
+    const mv = r.mv[i], m = metrics(mv);
+    const tail = m.loaded
+      ? [f3(m.cx), f3(m.cy), ...m.reg.map(v => v.toFixed(1)), m.medial.toFixed(1)]
+      : ['', '', '', '', '', '', ''];
+    lines.push([r.t[i].toFixed(4), r.idx[i], ...mv, ...Array.from(m.loads, f3), f3(m.total), ...tail].join(',') + '\n');
+  }
+  return new Blob(lines, { type: 'text/csv' });
+}
+
+async function exportCsv() {
+  const r = st.recLast; if (!r) return;
+  const d = r.date, pad = n => String(n).padStart(2, '0');
+  const name = `insole_${S.side}_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.csv`;
+  const blob = buildCsv(r);
+  const file = new File([blob], name, { type: 'text/csv' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return; }
+    catch (e) { if (e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+}
+
+// ---------------------------------------------------------------- UI wiring
+function setStatus(kind, text) {
+  const el = $('status');
+  el.className = 'pill' + (kind === 'idle' ? '' : ' ' + kind);
+  el.textContent = text || 'Not connected';
+}
+
+function syncButtons() {
+  const live = st.mode === 'live', demo = st.mode === 'demo', streaming = live || demo;
+  $('btnConnect').textContent = live ? 'Disconnect' : 'Connect';
+  $('btnConnect').className = live ? '' : 'primary';
+  $('btnDemo').textContent = demo ? 'Stop demo' : 'Demo';
+  $('btnZero').disabled = !streaming;
+  $('btnRec').disabled = !streaming && !st.rec;
+  $('btnExport').disabled = !st.recLast || !!st.rec;
+  $('btnSleep').disabled = !live;
+  if (st.mode === 'idle' && st.rec) toggleRec();   // keep recording through auto-reconnects
+}
+
+function syncSettingsUi() {
+  document.querySelectorAll('[data-side]').forEach(b => b.classList.toggle('on', b.dataset.side === S.side));
+  $('optMirror').checked = S.mirror;
+  $('optLabels').checked = S.labels;
+  $('optRate').value = String(S.rate);
+  $('zeroInfo').textContent = S.tare ? 'Set (' + Math.round(S.tare.reduce((a, b) => a + b, 0) / 16) + ' mV mean)' : 'None';
+  buildZoneGrid();
+}
+
+let toastTimer = 0;
+function toast(msg) {
+  const el = $('toast'); el.textContent = msg; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+}
+
+$('btnConnect').onclick = () => (st.mode === 'live' ? disconnect() : connect());
+$('btnDemo').onclick = () => (st.mode === 'demo' ? stopDemo() : startDemo());
+$('btnZero').onclick = startZero;
+$('btnRec').onclick = toggleRec;
+$('btnExport').onclick = exportCsv;
+document.querySelectorAll('[data-side]').forEach(b => b.onclick = () => {
+  if (S.side === b.dataset.side) return;
+  S.side = b.dataset.side; S.custom = null; save(); buildGeometry(); syncSettingsUi();
+});
+$('optMirror').onchange = e => { S.mirror = e.target.checked; S.custom = null; save(); buildGeometry(); syncSettingsUi(); };
+$('optLabels').onchange = e => { S.labels = e.target.checked; save(); };
+$('btnResetLayout').onclick = () => { S.custom = null; save(); buildGeometry(); toast('Layout reset'); };
+$('optRate').onchange = e => { S.rate = +e.target.value; save(); sendCtrl('rate ' + S.rate); st.lost = 0; };
+$('btnClearZero').onclick = () => { S.tare = null; save(); syncSettingsUi(); toast('Zero cleared'); };
+$('btnSleep').onclick = () => { if (confirm('Put the board to sleep? Press its reset button to wake it.')) { st.userDisconnect = true; sendCtrl('sleep'); } };
+
+if (!navigator.bluetooth) $('noBt').classList.remove('hidden');
+buildGeometry();
+syncSettingsUi();
+syncButtons();
+requestAnimationFrame(tick);
+if (new URLSearchParams(location.search).has('demo')) startDemo();
+</script>
+</body>
+</html>
