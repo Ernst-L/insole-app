@@ -58,6 +58,8 @@ canvas#foot{width:100%;display:block;touch-action:none}
 .legend b{color:var(--text);font-variant-numeric:tabular-nums}
 .stats{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .state{font-size:13px;color:var(--muted);min-height:18px}
+.state.warn{color:var(--warn)}
+button.attn{border-color:var(--warn);color:var(--warn);font-weight:600}
 .actions{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin:12px 0}
 details{margin-top:10px}
 summary{cursor:pointer;padding:4px 0;font-weight:600;list-style:none}
@@ -159,6 +161,7 @@ input[type=number]{font:inherit;color:var(--text);background:var(--panel2);borde
 <div class="card" style="margin-top:10px">
   <details>
     <summary>Settings</summary>
+    <p class="about profNote"></p>
     <div class="set"><div>Foot<small>Which boot the board is on</small></div>
       <div class="seg"><button data-side="L">Left</button><button data-side="R">Right</button></div></div>
     <div class="set"><div>Mirror zone layout<small>Use if pressing the inside shows up on the outside</small></div>
@@ -177,6 +180,7 @@ input[type=number]{font:inherit;color:var(--text);background:var(--panel2);borde
   <details id="calBox">
     <summary>Calibrate</summary>
     <div class="about">
+      <p class="profNote"></p>
       <p>Connect, lay the insole flat on a table and tap <b>Zero</b> first.</p>
       <p><b>1. Zone gains.</b> Use a rigid puck smaller than a zone (a coin) with a known weight on top.
       Enter the total weight, tap <b>Start</b>, then load the highlighted zone and keep still. The app takes
@@ -217,7 +221,7 @@ input[type=number]{font:inherit;color:var(--text);background:var(--panel2);borde
   </details>
 </div>
 
-<div class="ver">app v1.4</div>
+<div class="ver">app v1.5</div>
 </div>
 <div id="toast"></div>
 
@@ -275,6 +279,25 @@ function loadSettings() {
 const S = Object.assign(
   { side: 'R', mirror: false, labels: true, rate: 200, custom: null, tare: null, cal: null }, loadSettings());
 const save = () => { try { localStorage.setItem('insole.settings', JSON.stringify(S)); } catch (e) { /* storage blocked */ } };
+
+// Zero, calibration and zone layout belong to one insole, so each board name keeps its own set.
+// S holds the active board's set; S.profiles keeps the others. Settings saved before profiles existed
+// are kept as "__legacy" and handed to the first real board that connects.
+const PROFILE_KEYS = ['side', 'mirror', 'custom', 'tare', 'cal'];
+const profileDefaults = () => ({ side: 'R', mirror: false, custom: null, tare: null, cal: null });
+const pickProfile = () => JSON.parse(JSON.stringify(Object.fromEntries(PROFILE_KEYS.map(k => [k, S[k]]))));
+
+function useProfile(key) {
+  if (S.profile === key) return;
+  S.profiles = S.profiles || {};
+  S.profiles[S.profile || '__legacy'] = pickProfile();
+  let p = S.profiles[key];
+  if (!p && key !== 'Demo' && S.profiles.__legacy) { p = S.profiles.__legacy; delete S.profiles.__legacy; }
+  Object.assign(S, profileDefaults(), p || {});
+  S.profile = key;
+  save();
+  fitCal(); buildGeometry(); syncSettingsUi();
+}
 
 // ---------------------------------------------------------------- geometry
 let G = null;
@@ -372,9 +395,9 @@ function fitCal() {
 }
 
 // raw load -> matched force ("kg on the puck"); uncalibrated zones use the mean gain
-function toForce(z, r) {
-  if (!CF || r <= 0) return r;
-  return Math.pow(r / (CF.c[z] || CF.cMean), 1 / CF.n);
+function toForce(z, r, cf = CF) {
+  if (!cf || r <= 0) return r;
+  return Math.pow(r / (cf.c[z] || cf.cMean), 1 / cf.n);
 }
 
 const bwValid = () => !!(S.cal && S.cal.bw && S.cal.bw.rev === S.cal.rev);
@@ -382,26 +405,38 @@ const bwValid = () => !!(S.cal && S.cal.bw && S.cal.bw.rev === S.cal.rev);
 // ---------------------------------------------------------------- metrics
 const g = v => { v = Math.min(Math.max(v, 0), VS - 50); return v / (VS - v); };
 
+// What turns mV into numbers: zero, zone gains, body-weight scale and zone layout.
+// The live view reads the current settings; a recording keeps a copy taken when it started.
+function liveCtx() {
+  return { tare: S.tare, cf: CF, pos: G.pos, medial: G.medial, region: G.region,
+    bwScale: bwValid() ? S.cal.bw.scale : null };
+}
+function snapCtx() {
+  const cp = o => (o == null ? null : JSON.parse(JSON.stringify(o)));
+  return Object.assign(cp(liveCtx()), { side: S.side, mirror: S.mirror, profile: S.profile || 'none',
+    points: cp(S.cal && S.cal.points), bw: bwValid() ? cp(S.cal.bw) : null });
+}
+
 // raw: uncalibrated load per zone (used for zero/calibration and the "loaded" test).
 // loads: gain-matched if zone gains exist, else the same as raw. kg: total in kg if body weight is set.
-function metrics(mv) {
+function metrics(mv, k = liveCtx()) {
   const raw = new Float32Array(16), loads = new Float32Array(16);
   let rawTotal = 0, total = 0, cx = 0, cy = 0, med = 0;
   const reg = [0, 0, 0, 0];
   for (let z = 0; z < 16; z++) {
-    const zero = S.tare ? S.tare[z] : 0;
+    const zero = k.tare ? k.tare[z] : 0;
     const r = Math.max(0, g(mv[z]) - g(zero + NOISE_MV));
-    const l = toForce(z, r);
+    const l = toForce(z, r, k.cf);
     raw[z] = r; rawTotal += r;
     loads[z] = l; total += l;
-    cx += l * G.pos[z][0]; cy += l * G.pos[z][1];
-    med += l * G.medial[z];
-    reg[G.region[z]] += l;
+    cx += l * k.pos[z][0]; cy += l * k.pos[z][1];
+    med += l * k.medial[z];
+    reg[k.region[z]] += l;
   }
   if (rawTotal < MIN_TOTAL || total <= 0) return { raw, rawTotal, loads, total, loaded: false, kg: null };
   return { raw, rawTotal, loads, total, loaded: true, cx: cx / total, cy: cy / total,
     reg: reg.map(r => r / total * 100), medial: med / total * 100,
-    kg: bwValid() ? total * S.cal.bw.scale : null };
+    kg: k.bwScale !== null ? total * k.bwScale : null };
 }
 
 // ---------------------------------------------------------------- stream state
@@ -457,7 +492,15 @@ function decode(dv) {
 function onFrame(mv, t, idx) {
   for (let z = 0; z < 16; z++) st.acc[z] += mv[z];
   st.accN++; st.cnt++;
-  if (st.tare) { for (let z = 0; z < 16; z++) st.tare.sum[z] += mv[z]; st.tare.n++; }
+  if (st.tare) {
+    const t = st.tare;
+    for (let z = 0; z < 16; z++) {
+      t.sum[z] += mv[z];
+      if (mv[z] < t.min[z]) t.min[z] = mv[z];
+      if (mv[z] > t.max[z]) t.max[z] = mv[z];
+    }
+    t.n++;
+  }
   if (st.rec) {
     if (st.rec.t0 === null) st.rec.t0 = t;
     st.rec.t.push(t - st.rec.t0); st.rec.idx.push(idx); st.rec.mv.push(mv); st.rec.vb.push(st.vbatRaw);
@@ -482,6 +525,8 @@ async function connect() {
 
 async function openGatt() {
   setStatus('busy', 'Connecting…');
+  st.devName = st.device.name || 'Insole';
+  useProfile(st.devName);
   const server = await st.device.gatt.connect();
   const svc = await server.getPrimaryService(UUID.svc);
   try {
@@ -498,7 +543,6 @@ async function openGatt() {
   data.addEventListener('characteristicvaluechanged', e => decode(e.target.value));
   resetStream();
   await data.startNotifications();
-  st.devName = st.device.name || 'Insole';
   st.mode = 'live'; st.retries = 0;
   setStatus('live', st.devName);
   if (st.devRate !== S.rate) sendCtrl('rate ' + S.rate);
@@ -581,6 +625,7 @@ function startDemo() {
   if (st.mode === 'live') disconnect();
   stopDemo();
   setChMap(DEFAULT_CH2P);
+  useProfile('Demo');               // so zeroing or calibrating in the demo never touches a board's settings
   resetStream();
   st.mode = 'demo';
   setStatus('demo', 'Demo');
@@ -785,8 +830,10 @@ const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 function updateDom(now) {
   const m = st.m, streaming = st.mode === 'live' || st.mode === 'demo';
   if (!streaming || !st.hasData) $('loadState').textContent = streaming ? 'Waiting for data' : 'Connect, or try Demo';
-  else $('loadState').textContent = !m.loaded ? 'No load'
+  else $('loadState').textContent = !S.tare ? 'Not zeroed: lift the foot and tap Zero'
+    : !m.loaded ? 'No load'
     : m.kg !== null ? `Share of load · ${m.kg.toFixed(1)} kg` : 'Share of load';
+  $('loadState').classList.toggle('warn', streaming && st.hasData && !S.tare);
   REGIONS.forEach((_, i) => {
     const v = m && m.loaded ? m.reg[i] : null;
     $('r' + i).textContent = v === null ? '–' : Math.round(v) + '%';
@@ -839,16 +886,36 @@ function tick(now) {
 }
 
 // ---------------------------------------------------------------- actions
+const ZERO_LOADED_MV = 300;    // a zone this high while zeroing is probably loaded (bring-up press threshold)
+const ZERO_MOVING_MV = 80;     // a zone that changed this much during the second was moving
+
 function startZero() {
-  st.tare = { sum: new Float64Array(16), n: 0, until: performance.now() + 1000 };
+  st.tare = { sum: new Float64Array(16), min: new Float64Array(16).fill(1e9), max: new Float64Array(16),
+    n: 0, until: performance.now() + 1000 };
   toast('Zeroing: keep the foot off the insole…');
 }
 function finishZero() {
   const t = st.tare; st.tare = null;
   if (t.n < 10) { toast('No data to zero'); return; }
-  S.tare = Array.from(t.sum, s => Math.round(s / t.n)); save();
-  st.scale = 0.3; syncSettingsUi();
-  toast('Zeroed');
+  const mean = Array.from(t.sum, s => Math.round(s / t.n));
+  const loaded = ZONES.filter((p, z) => mean[z] > ZERO_LOADED_MV);
+  const moving = ZONES.filter((p, z) => t.max[z] - t.min[z] > ZERO_MOVING_MV);
+  const apply = () => {
+    S.tare = mean; save();
+    st.scale = 0.3; syncSettingsUi(); syncButtons();
+    toast('Zeroed');
+  };
+  if (!loaded.length && !moving.length) { apply(); return; }
+  const lines = [];
+  if (loaded.length) lines.push(`These zones read above ${ZERO_LOADED_MV} mV: ` +
+    loaded.map(p => `P${p} ${mean[ZI[p]]} mV`).join(', ') + '.');
+  if (moving.length) lines.push(`These zones changed while zeroing: ${moving.map(p => 'P' + p).join(', ')}.`);
+  // confirm() would block the animation frame, so ask on the next turn of the event loop
+  setTimeout(() => {
+    const msg = lines.join('\n') + '\n\nIs the foot off the insole? A boot\'s lacing can press zones too, ' +
+      'and zeroing then is fine. Use these readings as zero?';
+    if (confirm(msg)) apply(); else toast('Zero not changed');
+  }, 0);
 }
 
 // ---------------------------------------------------------------- calibration wizard
@@ -1030,36 +1097,39 @@ function toggleRec() {
     toast(`Recorded ${st.recLast.t.length} frames (${fmtTime(st.recLast.t[st.recLast.t.length - 1] || 0)})`);
   } else {
     st.rec = { start: performance.now(), date: new Date(), t0: null, t: [], idx: [], mv: [], vb: [],
-      device: st.mode === 'demo' ? 'Demo' : st.devName, rate: S.rate };
+      device: st.mode === 'demo' ? 'Demo' : st.devName, rate: S.rate, snap: snapCtx() };
   }
   $('btnRec').classList.toggle('on', !!st.rec);
   syncButtons();
 }
 
 function buildCsv(r) {
+  const k = r.snap, cf = k.cf;      // settings from when the recording started
   const P = ZONES.map(p => 'P' + p);
   const f3 = v => v.toFixed(3);
   const head = [
     '# FS-INS-16Z insole recording',
     `# date,${r.date.toISOString()}`,
     `# device,${r.device}`,
-    `# side,${S.side}`,
+    `# side,${k.side}`,
+    `# settings_profile,${k.profile}`,
+    '# derived columns use the zero, calibration and layout in effect when the recording started',
     `# rate_hz,${r.rate}`,
     `# frames_lost,${r.idx.reduce((n, v, i) => n + (i && v > r.idx[i - 1] + 1 ? v - r.idx[i - 1] - 1 : 0), 0)}`,
-    `# zero_mV,${(S.tare || ZONES.map(() => 0)).join(',')}`,
+    `# zero_mV,${(k.tare || ZONES.map(() => 0)).join(',')}`,
     `# zone,${P.join(',')}`,
-    `# zone_x,${G.pos.map(p => f3(p[0])).join(',')}`,
-    `# zone_y,${G.pos.map(p => f3(p[1])).join(',')}`,
+    `# zone_x,${k.pos.map(p => f3(p[0])).join(',')}`,
+    `# zone_y,${k.pos.map(p => f3(p[1])).join(',')}`,
     '# load = g(mV) - g(zero_mV + 25) with g(v) = v / (3300 - v), clamped at 0. Relative, not gain-matched.',
   ];
-  const cal = !!CF, kgOn = bwValid();
+  const cal = !!cf, kgOn = k.bwScale !== null;
   if (cal) head.push(
-    `# cal_exponent_n,${CF.n.toFixed(4)}`,
-    `# cal_c,${CF.c.map(v => v ? v.toExponential(5) : '').join(',')}`,
-    `# cal_weights_kg,${CF.weights.join(' ')}`,
+    `# cal_exponent_n,${cf.n.toFixed(4)}`,
+    `# cal_c,${cf.c.map(v => v ? v.toExponential(5) : '').join(',')}`,
+    `# cal_weights_kg,${cf.weights.join(' ')}`,
     '# force = (load / c)^(1/n) in kg on the calibration puck; zones without c use the mean c.',
-    `# cal_points_json,${JSON.stringify(S.cal.points)}`);
-  if (kgOn) head.push(`# bw_kg,${S.cal.bw.kg}`, `# bw_scale,${S.cal.bw.scale.toExponential(5)}`,
+    `# cal_points_json,${JSON.stringify(k.points)}`);
+  if (kgOn) head.push(`# bw_kg,${k.bw.kg}`, `# bw_scale,${k.bwScale.toExponential(5)}`,
     '# total_kg = sum(force) * bw_scale (sum(load) * bw_scale without zone gains). Approximate.');
   head.push(
     '# cop and percentages use force when zone gains exist, else load.',
@@ -1070,7 +1140,7 @@ function buildCsv(r) {
       'cop_x', 'cop_y', ...REGIONS.map(([n]) => n.toLowerCase() + '_pct'), 'inside_pct', 'vbat_mV'].join(','));
   const lines = [head.join('\n') + '\n'];
   for (let i = 0; i < r.t.length; i++) {
-    const mv = r.mv[i], m = metrics(mv);
+    const mv = r.mv[i], m = metrics(mv, k);
     const tail = m.loaded
       ? [f3(m.cx), f3(m.cy), ...m.reg.map(v => v.toFixed(1)), m.medial.toFixed(1)]
       : ['', '', '', '', '', '', ''];
@@ -1085,7 +1155,7 @@ function buildCsv(r) {
 async function exportCsv() {
   const r = st.recLast; if (!r) return;
   const d = r.date, pad = n => String(n).padStart(2, '0');
-  const name = `insole_${S.side}_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.csv`;
+  const name = `insole_${r.snap.side}_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.csv`;
   const blob = buildCsv(r);
   const file = new File([blob], name, { type: 'text/csv' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -1110,12 +1180,15 @@ function syncButtons() {
   $('btnConnect').textContent = live ? 'Disconnect' : 'Connect';
   $('btnConnect').className = live ? '' : 'primary';   // keeps its place in .connectRow
   $('btnDemo').textContent = demo ? 'Stop demo' : 'Demo';
-  $('btnZero').disabled = !streaming;
+  // a recording keeps the settings from its start, so zero and calibrate between recordings
+  $('btnZero').disabled = !streaming || !!st.rec;
+  $('btnZero').classList.toggle('attn', streaming && !S.tare && !st.rec);
+  $('btnZero').title = st.rec ? 'Stop the recording to zero' : '';
   $('btnRec').disabled = !streaming && !st.rec;
   $('btnExport').disabled = !st.recLast || !!st.rec;
   $('btnSleep').disabled = !live;
-  $('btnCalZones').disabled = !live || !!st.cal;
-  $('btnCalBw').disabled = !live || !!st.cal;
+  $('btnCalZones').disabled = !live || !!st.cal || !!st.rec;
+  $('btnCalBw').disabled = !live || !!st.cal || !!st.rec;
   if (st.mode === 'idle' && st.rec) toggleRec();   // keep recording through auto-reconnects
 }
 
@@ -1125,6 +1198,11 @@ function syncSettingsUi() {
   $('optLabels').checked = S.labels;
   $('optRate').value = String(S.rate);
   $('zeroInfo').textContent = S.tare ? 'Set (' + Math.round(S.tare.reduce((a, b) => a + b, 0) / 16) + ' mV mean)' : 'None';
+  document.querySelectorAll('.profNote').forEach(el => {
+    el.textContent = !S.profile ? 'Zero, calibration and layout are saved per board once one connects.'
+      : S.profile === 'Demo' ? 'Showing the demo settings. Each board keeps its own zero, calibration and layout.'
+      : `Zero, calibration and layout below belong to ${S.profile}. Other boards keep their own.`;
+  });
   buildZoneGrid();
   syncCalUi();
 }
