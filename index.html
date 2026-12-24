@@ -2,223 +2,292 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#0f141c">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Insole</title>
 <style>
+/* iOS system colours. Dark is the default; light follows the phone, or Settings > Appearance. */
 :root{
-  --bg:#0f141c; --panel:#161d28; --panel2:#1d2633; --line:#283343; --text:#e8edf4; --ink2:#b8c2d0; --muted:#8a96a8;
-  --accent:#e8edf4; --accentInk:#0f141c; --good:#3ecf8e; --warn:#f5b642; --bad:#ef5350; --rec:#ff4d4f;
-  --s1:#338ced; --s2:#e76624; --rest:#3a4658;          /* chart series: Front, Inside; the other half of a split */
-  --tabH:58px; --dockH:0px; --safeB:env(safe-area-inset-bottom);
+  color-scheme:dark;
+  --bg:#000; --cell:#1c1c1e; --cell2:#2c2c2e; --fill:rgba(118,118,128,.24); --fill2:rgba(118,118,128,.16);
+  --sep:rgba(84,84,88,.6); --label:#fff; --label2:rgba(235,235,245,.6); --label3:rgba(235,235,245,.3);
+  --tint:#fff; --tintInk:#000; --green:#30d158; --orange:#ff9f0a; --red:#ff453a; --yellow:#ffd60a;
+  --s1:#338ced; --s2:#e76624; --rest:rgba(118,118,128,.34); --bar:rgba(235,235,245,.55);
+  --material:rgba(22,22,24,.9); --btn2:#2c2c2e; --hud:rgba(44,44,46,.94); --segOn:#636366; --shadow:0 3px 8px rgba(0,0,0,.25);
+  /* canvas */
+  --cv-foot:#121214; --cv-outline:#48484a; --cv-region:rgba(255,255,255,.10); --cv-dot:rgba(255,255,255,.5);
+  --cv-label:rgba(255,255,255,.8); --cv-halo:rgba(0,0,0,.6); --cv-edit:#aeaeb2; --cv-editfill:rgba(0,0,0,.5);
+  --cv-grid:#2c2c2e; --cv-grid50:#48484a; --cv-axis:#8e8e93; --cv-ring:#000;
+  --tabH:50px; --dockH:0px; --safeB:env(safe-area-inset-bottom); --safeT:env(safe-area-inset-top);
+}
+:root[data-theme=light]{
+  color-scheme:light;
+  --bg:#f2f2f7; --cell:#fff; --cell2:#f2f2f7; --fill:rgba(118,118,128,.12); --fill2:rgba(118,118,128,.08);
+  --sep:rgba(60,60,67,.29); --label:#000; --label2:rgba(60,60,67,.6); --label3:rgba(60,60,67,.3);
+  --tint:#000; --tintInk:#fff; --green:#34c759; --orange:#ff9500; --red:#ff3b30; --yellow:#ffcc00;
+  --s1:#257de0; --s2:#f47230; --rest:rgba(118,118,128,.2); --bar:rgba(60,60,67,.42);
+  --material:rgba(249,249,249,.92); --btn2:#e5e5ea; --hud:rgba(255,255,255,.96); --segOn:#fff; --shadow:0 3px 8px rgba(0,0,0,.12);
+  --cv-foot:#f2f2f7; --cv-outline:#c7c7cc; --cv-region:rgba(0,0,0,.12); --cv-dot:rgba(0,0,0,.35);
+  --cv-label:rgba(0,0,0,.72); --cv-halo:rgba(255,255,255,.8); --cv-edit:#3a3a3c; --cv-editfill:rgba(255,255,255,.6);
+  --cv-grid:#e5e5ea; --cv-grid50:#c7c7cc; --cv-axis:#8e8e93; --cv-ring:#1c1c1e;
 }
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg);color:var(--text);
-  font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
-body.docked{--dockH:68px}
-.wrap{max-width:760px;margin:0 auto;padding:10px 14px calc(var(--tabH) + var(--dockH) + var(--safeB) + 28px)}
+html,body{margin:0;background:var(--bg);color:var(--label);
+  font:17px/1.3 -apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,sans-serif;
+  -webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+body{padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+body.docked{--dockH:74px}
+.wrap{max-width:720px;margin:0 auto;padding:0 16px calc(var(--tabH) + var(--dockH) + var(--safeB) + 28px)}
 .hidden{display:none!important}
-.grow{flex:1}
-.muted{color:var(--muted);font-weight:400}
-:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.grow{flex:1;min-width:0}
+:focus-visible{outline:2px solid var(--tint);outline-offset:2px}
+.rounded{font-family:ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif}
 
-/* header */
-header{display:flex;align-items:center;gap:8px;min-height:48px;margin-bottom:8px}
-h1{font-size:19px;margin:0 4px 0 0;font-weight:700;letter-spacing:-.01em}
-.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
-.pill.live{color:var(--good);border-color:#24533f;background:#12261e}
-.pill.demo{color:var(--ink2);border-color:#3a4658;background:#1d2633}
-.pill.busy{color:var(--warn);border-color:#5a4720;background:#261f10}
-.pill.err{color:var(--bad);border-color:#5b2626;background:#2a1414}
-.batt{font-size:12px;color:var(--muted);white-space:nowrap}
-.batt.low{color:var(--warn)}
-.batt.crit{color:var(--bad);font-weight:600}
+/* navigation bar: transparent at the top, frosted once the page scrolls; the large title collapses into it */
+.nav{position:sticky;top:0;z-index:7;padding-top:var(--safeT);background:transparent;transition:background .2s}
+body.scrolled .nav{background:var(--material);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  box-shadow:0 .5px 0 var(--sep)}
+.navin{max-width:720px;margin:0 auto;height:48px;padding:0 16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px}
+.navl{display:flex;align-items:center;gap:8px;min-width:0}
+.navt{font-weight:600;font-size:17px;opacity:0;transition:opacity .15s;white-space:nowrap}
+body.scrolled .navt{opacity:1}
+.navr{display:flex;justify-content:flex-end}
+.large{font-size:34px;line-height:41px;font-weight:700;letter-spacing:.01em;margin:2px 0 14px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:500;color:var(--label2);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:38vw}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--label3);flex:none}
+.pill.live::before{background:var(--green)} .pill.live{color:var(--label)}
+.pill.demo::before{background:var(--label2)}
+.pill.busy::before{background:var(--orange)} .pill.busy{color:var(--orange)}
+.dock button.attn{box-shadow:inset 0 0 0 2px var(--orange);color:var(--orange)}
+.pill.err::before{background:var(--red)} .pill.err{color:var(--red)}
+.batt{font-size:13px;color:var(--label2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.batt.low{color:var(--orange)} .batt.crit{color:var(--red);font-weight:600}
 
-/* controls */
-button,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:11px;
-  min-height:44px;padding:9px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
-select{-webkit-appearance:none;appearance:none;padding-right:34px;background:var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b8c2d0' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 12px center}
-button.sm{min-height:38px;padding:7px 13px;font-size:14px}
-button.primary{background:var(--accent);border-color:var(--accent);color:var(--accentInk);font-weight:650}
-button.ghost{background:transparent}
-button.rec{color:#ff8a8b;border-color:#6b2a2b}
-button.rec.on{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:650}
-button.attn{border-color:var(--warn);color:var(--warn);font-weight:650}
-button:disabled{opacity:.4;cursor:default}
-button:not(:disabled):active{transform:scale(.98)}
-.btns{display:flex;gap:8px;flex-wrap:wrap}
-input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);flex:none}
-input[type=number]{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;
-  padding:9px;width:78px;min-height:44px}
+/* buttons */
+button,select{font:inherit;color:var(--label);-webkit-tap-highlight-color:transparent;touch-action:manipulation;cursor:pointer}
+button{border:0;background:var(--fill);border-radius:12px;min-height:44px;padding:10px 16px;font-weight:500}
+button.primary{background:var(--tint);color:var(--tintInk);font-weight:600}
+button.gray{background:var(--fill);color:var(--label)}
+button:disabled{opacity:.35;cursor:default}
+button:not(:disabled):active{opacity:.6}
+.navbtn{min-height:34px;padding:6px 14px;border-radius:99px;font-size:15px;font-weight:600;background:var(--fill);color:var(--label)}
+.navbtn.primary{background:var(--tint);color:var(--tintInk)}
+.navbtn.danger{background:none;color:var(--red);padding-right:0}
+.pillbtn{min-height:34px;padding:6px 16px;border-radius:99px;font-size:15px;font-weight:600}
+button.big{width:100%;min-height:52px;border-radius:14px;font-size:17px;font-weight:600}
+#btnRec{background:var(--red);color:#fff;font-weight:600;font-variant-numeric:tabular-nums}
+#btnRec.on{background:var(--fill);color:var(--red)}
 
-/* cards */
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
-.h{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin:0 0 8px;font-weight:600}
-.hrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
-.hrow .h{margin:0}
-.about{font-size:13.5px;color:var(--muted)}
-.about p{margin:6px 0}
-.about b{color:var(--ink2)}
-#err{background:#3a1515;border:1px solid #7a2a2a;color:#ffb4b4;border-radius:12px;padding:10px 12px;margin-bottom:12px;
+/* inset grouped lists */
+.gh{font-size:13px;color:var(--label2);text-transform:uppercase;letter-spacing:.02em;margin:22px 16px 7px}
+.gf{font-size:13px;color:var(--label2);margin:7px 16px 0;line-height:1.35}
+.group{background:var(--cell);border-radius:12px;overflow:hidden}
+.cell{display:flex;align-items:center;gap:12px;min-height:44px;padding:10px 16px;position:relative;width:100%;text-align:left}
+.group>.cell+.cell::before,.group>.cell+.cellbtn::before,.group>.cellbtn+.cell::before,.group>.cellbtn+.cellbtn::before,
+.group>details+details::before,.group>.cell+details::before{
+  content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--sep)}
+.group>details{position:relative}
+.cell small{display:block;color:var(--label2);font-size:13px;margin-top:2px;line-height:1.3}
+.cell .val{color:var(--label2);text-align:right}
+.cell .unit{color:var(--label2)}
+label.cell{cursor:pointer}
+.cellbtn{display:block;width:100%;min-height:44px;padding:11px 16px;border-radius:0;background:none;color:var(--label);
+  text-align:left;font-weight:400;position:relative}
+.cellbtn:not(:disabled){color:var(--tint);font-weight:500}
+.cellbtn.danger:not(:disabled){color:var(--red)!important}
+.cellbtn:not(:disabled):active{background:var(--fill2);opacity:1}
+.card{background:var(--cell);border-radius:16px;padding:16px;margin-bottom:12px}
+.ch{font-size:15px;font-weight:600;margin:0}
+.hrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
+.prose{padding:2px 16px 14px;font-size:15px;color:var(--label2);line-height:1.4}
+.prose p{margin:8px 0}
+.prose b{color:var(--label);font-weight:600}
+#err{background:var(--cell);color:var(--red);border-radius:12px;padding:12px 14px;margin-bottom:12px;
   font-size:13px;white-space:pre-wrap;word-break:break-word}
 
-/* banners */
-.banner{display:flex;align-items:center;gap:10px;border-radius:14px;padding:8px 8px 8px 14px;margin-bottom:12px;font-size:14px}
-.banner .grow{min-width:0}
-.banner.warn{background:#261f10;border:1px solid #5a4720;color:#f8d48a}
-.banner.info{background:var(--panel);border:1px solid var(--line);color:var(--ink2)}
-.banner b{color:var(--text)}
+/* iOS switch and segmented control */
+input.tg{-webkit-appearance:none;appearance:none;width:51px;height:31px;border-radius:99px;background:var(--fill);
+  position:relative;flex:none;margin:0;cursor:pointer;transition:background .2s}
+input.tg::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;
+  box-shadow:0 3px 8px rgba(0,0,0,.15),0 1px 1px rgba(0,0,0,.16);transition:transform .2s}
+input.tg:checked{background:var(--green)}
+input.tg:checked::after{transform:translateX(20px)}
+.seg{display:flex;background:var(--fill);border-radius:9px;padding:2px;flex:none;gap:0}
+.seg button{flex:1;border-radius:7px;min-height:30px;padding:4px 16px;font-size:13px;font-weight:500;background:none;color:var(--label)}
+.seg button.on{background:var(--segOn);font-weight:600;box-shadow:var(--shadow)}
+.seg.wide{flex:1}
+select{-webkit-appearance:none;appearance:none;border:0;background:none;color:var(--label2);text-align:right;
+  padding:6px 20px 6px 6px;min-height:34px;font-size:17px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14'%3E%3Cpath d='M1.5 5L5 1.5 8.5 5M1.5 9L5 12.5 8.5 9' fill='none' stroke='%238e8e93' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 2px center}
+input[type=number]{font:inherit;color:var(--label);background:var(--fill2);border:0;border-radius:8px;
+  padding:6px 8px;width:76px;min-height:34px;text-align:right;font-variant-numeric:tabular-nums}
+input[type=number]::-webkit-inner-spin-button{display:none}
 
-/* empty state */
-.empty{padding:22px 18px}
-.empty h2{font-size:22px;margin:0 0 6px;letter-spacing:-.01em}
-.empty>p{margin:0 0 16px;color:var(--muted)}
-.steps{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px}
-.steps li{display:flex;gap:12px;align-items:flex-start}
-.steps .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);
-  display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--ink2)}
-.steps small{display:block;color:var(--muted);font-size:13px}
-.empty .btns button{flex:1 1 140px;min-height:50px;font-size:16px}
-.empty .notice{margin-top:14px;font-size:13.5px;color:var(--muted)}
-.empty .notice b{color:var(--ink2)}
+/* banners: one cell with an icon, like a notification */
+.banner{margin-bottom:12px}
+.banner .cell{padding:12px 12px 12px 14px}
+.banner b{font-weight:600;font-size:15px}
+.banner small{font-size:13px}
+.ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;color:#fff}
+.ic svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ic.orange{background:var(--orange)} .ic.gray{background:#8e8e93}
+
+/* start screen */
+.start{text-align:center;padding:8px 8px 0}
+.start .logo{width:76px;height:76px;border-radius:18px;margin:6px auto 14px;display:grid;place-items:center;
+  background:linear-gradient(160deg,#20a992,#005b4d)}
+.start .logo svg{width:44px;height:44px}
+.start h2{font-size:24px;font-weight:700;margin:0 0 6px;letter-spacing:0}
+.start>p{margin:0 auto 20px;color:var(--label2);font-size:15px;max-width:340px}
+.steps{text-align:left;margin-bottom:20px}
+.steps .n{width:28px;height:28px;border-radius:50%;background:var(--fill);display:grid;place-items:center;
+  font-weight:600;font-size:15px;flex:none}
+.start .btns{display:grid;gap:10px}
+#noBt{text-align:left}
 
 /* live dashboard */
-#dash{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "foot" "time";gap:0}
+#dash{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "foot" "time"}
 #heroCard{grid-area:hero}#footCard{grid-area:foot}#timeCard{grid-area:time}
-.hero{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:16px 20px}
 .split2 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:6px}
-.split2 .lab{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
-.split2 .val{font-size:34px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
-.split2 .val.minor{font-size:20px;color:var(--ink2);font-weight:600}
+.split2 .lab{font-size:13px;color:var(--label2);display:flex;align-items:center;gap:6px;white-space:nowrap;font-weight:500}
+.split2 .val{font-size:36px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.split2 .val.minor{font-size:20px;color:var(--label2);font-weight:600}
 .split2 .r{text-align:right}
 .split2 .r .lab{justify-content:flex-end}
-.sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
-.sw.s1{background:var(--s1)}.sw.s2{background:var(--s2)}.sw.rest{background:var(--rest)}
-.split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--panel2);margin-top:8px;gap:2px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none}
+.sw.s1{background:var(--s1)}.sw.s2{background:var(--s2)}
+.split{display:flex;height:8px;border-radius:4px;overflow:hidden;margin-top:10px;gap:2px}
 .split i{display:block;height:100%;transition:width .12s linear}
-.split i:first-child{border-radius:5px 0 0 5px}.split i:last-child{border-radius:0 5px 5px 0}
+.split i:first-child{border-radius:4px 0 0 4px}.split i:last-child{border-radius:0 4px 4px 0}
 .split .a{background:var(--s1)}.split .b{background:var(--rest)}
 .split.inout .a{background:var(--s2)}
-.state{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
-.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
+.state{font-size:13px;color:var(--label2);font-variant-numeric:tabular-nums;text-align:right}
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
 #footBox{position:relative;min-width:0}
 canvas#foot{width:100%;display:block;touch-action:none}
-.flegend{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:6px}
+.flegend{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;font-size:12px;color:var(--label2);margin-top:8px}
 .ramp{display:inline-block;width:54px;height:8px;border-radius:4px;vertical-align:middle;margin:0 4px;
   background:linear-gradient(90deg,#08362e,#005b4d,#00816f,#20a992,#58cbb4,#76d9c4,#95e7d4)}
-.copdot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid #0f141c;
-  box-shadow:0 0 0 1px #5b6b80;vertical-align:-1px;margin-right:4px}
-.metric{margin-bottom:11px}
-.mrow{display:flex;justify-content:space-between;font-size:14px}
-.mrow b{font-variant-numeric:tabular-nums;font-weight:650}
-.bar{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden;margin-top:4px}
-.bar i{display:block;height:100%;width:0;background:var(--ink2);border-radius:4px;transition:width .12s linear}
-.stats{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+:root[data-theme=light] .ramp{background:linear-gradient(90deg,#ccfaee,#95e7d4,#58cbb4,#20a992,#00816f,#005b4d,#08362e)}
+.copdot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid var(--cv-ring);
+  box-shadow:0 0 0 1px var(--label3);vertical-align:-1px;margin-right:4px}
+.sub{font-size:13px;color:var(--label2);margin:0 0 8px;font-weight:600}
+.metric{margin-bottom:12px}
+.mrow{display:flex;justify-content:space-between;font-size:15px}
+.mrow b{font-variant-numeric:tabular-nums;font-weight:600}
+.bar{height:6px;background:var(--fill);border-radius:3px;overflow:hidden;margin-top:5px}
+.bar i{display:block;height:100%;width:0;background:var(--bar);border-radius:3px;transition:width .12s linear}
+.note{font-size:12px;color:var(--label2);margin:2px 0 0;line-height:1.35}
+.stats{font-size:12px;color:var(--label2);font-variant-numeric:tabular-nums}
 .tlwrap{position:relative}
 canvas#tl{width:100%;height:150px;display:block;touch-action:pan-y}
-.tlleg{display:flex;gap:14px;font-size:12.5px;color:var(--ink2);align-items:center}
+.tlleg{display:flex;gap:14px;font-size:13px;color:var(--label2);align-items:center}
 .tlleg span{display:flex;align-items:center;gap:5px}
 .tlleg .ln{display:inline-block;width:14px;height:3px;border-radius:2px}
-#tip{position:absolute;top:4px;pointer-events:none;background:#26303f;border:1px solid var(--line);border-radius:10px;
-  padding:6px 9px;font-size:12.5px;line-height:1.45;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px #0008}
-#tip .t{color:var(--muted)}
+#tip{position:absolute;top:4px;pointer-events:none;background:var(--hud);border-radius:12px;color:var(--label);
+  padding:7px 10px;font-size:13px;line-height:1.45;white-space:nowrap;font-variant-numeric:tabular-nums;
+  box-shadow:0 6px 20px rgba(0,0,0,.25);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px)}
+#tip .t{color:var(--label2)}
 #tip div{display:flex;align-items:center;gap:6px}
-#tip b{margin-left:auto;padding-left:10px}
+#tip b{margin-left:auto;padding-left:12px;font-weight:600}
 
-/* action dock: fixed above the tab bar on a phone */
-.dock{position:fixed;left:0;right:0;bottom:calc(var(--tabH) + var(--safeB));z-index:5;
-  background:linear-gradient(180deg,#0f141c00,#0f141c 30%);padding:10px 14px 8px}
-.dock .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1.7fr;gap:10px}
-.dock button{min-height:50px;font-size:16px}
-#btnRec{font-variant-numeric:tabular-nums}
+/* action bar above the tab bar */
+.dock{position:fixed;left:0;right:0;bottom:calc(var(--tabH) + var(--safeB));z-index:5;padding:10px 16px;
+  background:var(--material);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  box-shadow:0 -.5px 0 var(--sep)}
+.dock .in{max-width:688px;margin:0 auto;display:grid;grid-template-columns:1fr 1.6fr;gap:10px}
+.dock button{min-height:50px;border-radius:14px;font-size:17px;font-weight:600}
+.dock button.gray{background:var(--btn2)}
 
-/* calibration run */
-.calrun{border-color:#5a4720;background:#1c1a14}
-.calrun .big{font-size:19px;font-weight:650;margin-bottom:4px}
-.calrun .btns{margin-top:12px}
+/* calibration in progress */
+.calrun{box-shadow:inset 0 0 0 2px var(--orange)}
+.calrun .big{font-size:20px;font-weight:600;margin-bottom:4px}
+.calrun .btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.calrun .btns button{flex:1}
 
 /* tab bar */
 nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;
-  background:#121822f2;border-top:1px solid var(--line);padding:0 4px var(--safeB);
-  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
-nav.tabs button{flex:1;max-width:190px;min-height:var(--tabH);border:0;border-radius:0;background:none;color:var(--muted);
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:600;padding:6px 2px;position:relative}
-nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-nav.tabs button[aria-selected=true]{color:var(--text)}
-nav.tabs button[aria-selected=true] svg{background:var(--panel2);border-radius:12px;box-sizing:content-box;padding:2px 12px;margin:-2px 0}
-nav.tabs .badge{position:absolute;top:6px;left:calc(50% + 8px);min-width:17px;height:17px;border-radius:9px;background:var(--panel2);
-  border:1px solid var(--line);color:var(--ink2);font-size:10.5px;line-height:15px;padding:0 4px}
-nav.tabs .recdot{position:absolute;top:9px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--rec)}
+  background:var(--material);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
+  box-shadow:0 -.5px 0 var(--sep);padding:0 4px var(--safeB)}
+nav.tabs button{flex:1;max-width:180px;min-height:var(--tabH);border-radius:0;background:none;color:#8e8e93;padding:5px 2px 3px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10px;font-weight:500;position:relative;letter-spacing:.01em}
+nav.tabs button:active{opacity:1}
+nav.tabs svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-selected=true]{color:var(--label)}
+nav.tabs button[aria-selected=true] svg{stroke-width:2.2}
+nav.tabs .badge{position:absolute;top:3px;left:calc(50% + 7px);min-width:18px;height:18px;border-radius:9px;background:var(--fill);
+  color:var(--label);font-size:11px;font-weight:600;line-height:18px;padding:0 5px}
+nav.tabs .recdot{position:absolute;top:6px;left:calc(50% + 9px);width:10px;height:10px;border-radius:50%;background:var(--red);
+  box-shadow:0 0 0 2px var(--bg)}
 
-/* settings rows */
-.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);min-height:56px}
-.set:last-child{border-bottom:0}
-.set small{display:block;color:var(--muted);font-size:12.5px}
-.set label{display:flex;align-items:center;gap:12px;justify-content:space-between;width:100%;cursor:pointer}
-.seg{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;flex:none}
-.seg button{border:0;border-radius:0;min-height:40px;padding:7px 16px}
-.seg button.on{background:var(--accent);color:var(--accentInk);font-weight:650}
-.kgin{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;flex:none}
-details{margin:0}
-summary{cursor:pointer;padding:6px 0;font-weight:650;list-style:none;min-height:36px;display:flex;align-items:center}
-summary::-webkit-details-marker{display:none}
-summary::before{content:"▸";color:var(--muted);width:18px}
-details[open] summary::before{content:"▾"}
-.zgrid{display:flex;flex-direction:column;gap:6px;margin-top:8px}
+/* zones grid (calibration gains, live mV) */
+.zgrid{display:flex;flex-direction:column;gap:6px}
 .zrow{display:flex;gap:6px;justify-content:center}
-.zc{flex:0 1 31%;background:var(--panel2);border-radius:8px;padding:5px 7px;font-size:12px;font-variant-numeric:tabular-nums;position:relative;overflow:hidden}
-.zc span{color:var(--muted)}
+.zc{flex:0 1 31%;background:var(--fill2);border-radius:8px;padding:5px 8px;font-size:13px;font-variant-numeric:tabular-nums;position:relative;overflow:hidden}
+.zc span{color:var(--label2)}
 .zc b{float:right;font-weight:600}
-.zc i{position:absolute;left:0;bottom:0;height:3px;background:var(--ink2);width:0}
-.zc.none{opacity:.5}
-.need{font-size:13px;color:var(--warn);margin:4px 0 0}
+.zc i{position:absolute;left:0;bottom:0;height:3px;background:var(--bar);width:0}
+.zc.none{opacity:.45}
+.cellpad{padding:4px 16px 14px}
+.cell:has(> .zgrid:empty){display:none}
+details>summary{list-style:none;cursor:pointer}
+details>summary::-webkit-details-marker{display:none}
+details>summary::after{content:"";width:8px;height:8px;border-right:2px solid var(--label3);border-bottom:2px solid var(--label3);
+  transform:rotate(-45deg);margin-left:auto;transition:transform .2s;flex:none}
+details[open]>summary::after{transform:rotate(45deg)}
+.need{color:var(--orange);font-size:15px;margin:0 0 12px}
 
 /* recordings */
-.recrow{padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
-.recrow:last-child{border-bottom:0}
-.recrow small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
-.recrow .btns{margin-top:10px}
-.recrow .btns button{min-height:40px;padding:7px 12px;font-size:14px}
-.recrow .btns .del{margin-left:auto;color:#ff9c9d}
-.recrow .prep{margin-top:8px}
-.recrow .prep button{width:100%}
-.recrow .bar i{background:var(--ink2)}
-.recempty{text-align:center;padding:22px 8px;color:var(--muted)}
-.recempty b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
+.recrow{padding:12px 16px;position:relative;font-size:15px}
+.recrow+.recrow::before{content:"";position:absolute;left:16px;right:0;top:0;height:.5px;background:var(--sep)}
+.recrow b{font-weight:600}
+.recrow small{display:block;color:var(--label2);font-size:13px;margin-top:2px}
+.recrow .btns{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.recrow .btns button{min-height:34px;padding:6px 14px;border-radius:99px;font-size:15px;font-weight:500}
+.recrow .btns .del{margin-left:auto;background:none;color:var(--red);padding-right:0}
+.recrow .prep{margin-top:10px}
+.recrow .prep button{width:100%;min-height:44px}
+.recrow .bar i{background:var(--label)}
+.recempty{text-align:center;padding:30px 16px;color:var(--label2);font-size:15px}
+.recempty b{display:block;color:var(--label);font-size:17px;margin-bottom:4px}
 
 #toast{position:fixed;left:50%;bottom:calc(var(--tabH) + var(--dockH) + var(--safeB) + 14px);transform:translateX(-50%) translateY(12px);
-  background:#26303f;color:var(--text);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;
-  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw;text-align:center;z-index:10;box-shadow:0 6px 20px #0009}
+  background:var(--hud);color:var(--label);padding:11px 18px;border-radius:99px;font-size:15px;font-weight:500;
+  -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:88vw;text-align:center;z-index:10;box-shadow:0 8px 28px rgba(0,0,0,.25)}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.ver{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
+.ver{font-size:13px;color:var(--label3);text-align:center;margin-top:24px}
 
 @media (max-width:370px){
-  .split2 .val{font-size:28px}
+  .split2 .val{font-size:30px}
   .main{gap:10px}
-  .hero{gap:12px 12px}
+  .hero{gap:14px 12px}
+  .large{font-size:30px}
 }
-/* computer: tabs on top, the live view in two columns, the dock in the right column */
+/* iPad and computer: tabs float at the top, the live view goes into two columns */
 @media (min-width:900px){
   :root{--tabH:0px}
   body.docked{--dockH:0px}
-  .wrap{max-width:1120px;padding:14px 24px 40px}
-  nav.tabs{position:sticky;top:0;bottom:auto;justify-content:flex-start;gap:4px;background:#0f141cf2;
-    border-top:0;border-bottom:1px solid var(--line);padding:0;margin:0 0 14px}
-  nav.tabs button{flex:none;flex-direction:row;gap:8px;font-size:14px;min-height:46px;padding:0 16px;max-width:none;
-    border-bottom:2px solid transparent}
-  nav.tabs button[aria-selected=true]{border-bottom-color:var(--accent)}
-  nav.tabs button[aria-selected=true] svg{background:none;padding:0;margin:0}
-  nav.tabs svg{width:19px;height:19px}
-  nav.tabs .badge{position:static}
-  nav.tabs .recdot{position:static}
-  #dash{grid-template-columns:minmax(380px,470px) minmax(0,1fr);grid-template-areas:"foot hero" "foot time" "foot dock" "foot .";grid-template-rows:auto auto auto 1fr;
-    column-gap:14px;align-items:start}
-  .dock{grid-area:dock;position:static;background:none;padding:0}
+  .wrap{max-width:1120px;padding:0 28px 40px}
+  .navin{max-width:1120px;padding:0 28px}
+  nav.tabs{position:sticky;top:calc(var(--safeT) + 6px);bottom:auto;width:max-content;margin:-46px auto 12px;padding:3px;border-radius:99px;
+    box-shadow:0 0 0 .5px var(--sep),0 4px 16px rgba(0,0,0,.12);z-index:8}
+  nav.tabs button{flex:none;flex-direction:row;gap:7px;font-size:14px;min-height:36px;padding:0 16px;max-width:none;border-radius:99px;font-weight:500}
+  nav.tabs button[aria-selected=true]{background:var(--fill)}
+  nav.tabs svg{width:18px;height:18px}
+  nav.tabs .badge,nav.tabs .recdot{position:static}
+  .navt{visibility:hidden}
+  #dash{grid-template-columns:minmax(380px,470px) minmax(0,1fr);grid-template-areas:"foot hero" "foot time" "foot dock" "foot .";
+    grid-template-rows:auto auto auto 1fr;column-gap:14px;align-items:start}
+  .dock{grid-area:dock;position:static;background:none;padding:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
   .dock .in{max-width:none}
   #toast{bottom:24px}
-  .page{max-width:760px}
+  .page{max-width:720px;margin:0 auto}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition:none!important;scroll-behavior:auto!important}
@@ -226,57 +295,58 @@ details[open] summary::before{content:"▾"}
 </style>
 </head>
 <body>
-<div class="wrap">
-
-<header>
-  <h1>Insole</h1>
-  <span id="status" class="pill" role="status">Not connected</span>
-  <span id="batt" class="batt"></span>
-  <span class="grow"></span>
-  <button id="btnConnect" type="button" class="primary sm">Connect</button>
+<header class="nav">
+  <div class="navin">
+    <div class="navl"><span id="status" class="pill" role="status">Not connected</span><span id="batt" class="batt"></span></div>
+    <div class="navt" id="navTitle">Live</div>
+    <div class="navr"><button id="btnConnect" type="button" class="navbtn primary">Connect</button></div>
+  </div>
 </header>
 
 <nav class="tabs" role="tablist" aria-label="Sections">
   <button type="button" role="tab" data-tab="live" aria-selected="true" aria-controls="tab-live">
-    <svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></svg>Live<span id="liveDot" class="recdot hidden"></span></button>
+    <svg viewBox="0 0 24 24"><path d="M2.5 12h4l2.5-6.5 5 13 2.5-6.5h5"/></svg>Live<span id="liveDot" class="recdot hidden"></span></button>
   <button type="button" role="tab" data-tab="rec" aria-selected="false" aria-controls="tab-rec">
-    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Recordings<span id="recCount" class="badge hidden"></span></button>
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg>Recordings<span id="recCount" class="badge hidden"></span></button>
   <button type="button" role="tab" data-tab="cal" aria-selected="false" aria-controls="tab-cal">
-    <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>Calibrate</button>
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>Calibrate</button>
   <button type="button" role="tab" data-tab="set" aria-selected="false" aria-controls="tab-set">
-    <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
 </nav>
 
+<div class="wrap">
 <div id="err" class="hidden"></div>
 
 <!-- ============================================================ Live -->
 <section id="tab-live" class="tab" role="tabpanel">
+  <h1 class="large">Live</h1>
 
-  <div id="empty" class="card empty">
+  <div id="empty" class="start">
+    <div class="logo" aria-hidden="true"><svg viewBox="0 0 44 44"><path d="M23 4c-7 0-10 6-10 13 0 5 2 8 2 12 0 6 2 11 7 11s7-4 7-10c0-5-1-8 0-13 1-6 1-13-6-13z" fill="#fff" opacity=".95"/><circle cx="20" cy="31" r="4" fill="#20a992"/><circle cx="24" cy="14" r="3" fill="#58cbb4"/></svg></div>
     <h2>Weight on the blade, live</h2>
-    <p>Shows where the skater's weight sits on one boot: front or back, inside or outside edge.</p>
-    <ol class="steps">
-      <li><span class="n">1</span><div><b>Connect</b><small>Switch the insole on and tap Connect.</small></div></li>
-      <li><span class="n">2</span><div><b>Zero</b><small>Lift the foot off the insole and tap Zero.</small></div></li>
-      <li><span class="n">3</span><div><b>Record</b><small>Recordings are saved in the browser and export to CSV.</small></div></li>
-    </ol>
+    <p>Where the skater's weight sits on one boot: front or back, inside or outside edge.</p>
+    <div class="group steps">
+      <div class="cell"><span class="n">1</span><span class="grow">Connect<small>Switch the insole on and tap Connect.</small></span></div>
+      <div class="cell"><span class="n">2</span><span class="grow">Zero<small>Lift the foot off the insole and tap Zero.</small></span></div>
+      <div class="cell"><span class="n">3</span><span class="grow">Record<small>Saved in the browser, exports to CSV.</small></span></div>
+    </div>
     <div class="btns">
-      <button id="btnConnect2" type="button" class="primary">Connect</button>
-      <button id="btnDemo" type="button">Try the demo</button>
+      <button id="btnConnect2" type="button" class="big primary">Connect</button>
+      <button id="btnDemo" type="button" class="big gray">Try the demo</button>
     </div>
-    <div id="noBt" class="notice hidden">
-      <b>This browser can't use Bluetooth.</b> On iPhone, open this page in the free <b>Bluefy</b> app.
-      On a computer, use Chrome or Edge. The demo works everywhere.
-    </div>
+    <p id="noBt" class="gf hidden"><b>This browser can't use Bluetooth.</b> On iPhone, open this page in the free
+      Bluefy app. On a computer, use Chrome or Edge. The demo works everywhere.</p>
   </div>
 
-  <div id="demoBar" class="banner info hidden">
-    <div class="grow"><b>Demo</b> · simulated skater</div>
-    <button id="btnDemoStop" type="button" class="sm ghost">Stop</button>
+  <div id="demoBar" class="group banner hidden">
+    <div class="cell"><span class="ic gray"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5z" fill="currentColor" stroke="none"/></svg></span>
+      <span class="grow"><b>Demo</b><small>Simulated skater, no board connected</small></span>
+      <button id="btnDemoStop" type="button" class="pillbtn gray">Stop</button></div>
   </div>
-  <div id="zeroBar" class="banner warn hidden">
-    <div class="grow"><b>Not zeroed.</b> Lift the foot off the insole, then tap Zero.</div>
-    <button id="btnZero2" type="button" class="sm attn">Zero</button>
+  <div id="zeroBar" class="group banner hidden">
+    <div class="cell"><span class="ic orange"><svg viewBox="0 0 24 24"><path d="M12 7v6M12 17h.01"/></svg></span>
+      <span class="grow"><b>Not zeroed</b><small>Lift the foot off the insole, then tap Zero.</small></span>
+      <button id="btnZero2" type="button" class="pillbtn primary">Zero</button></div>
   </div>
 
   <div id="calRun" class="card calrun hidden" aria-live="polite">
@@ -291,19 +361,19 @@ details[open] summary::before{content:"▾"}
 
   <div id="dash" class="hidden">
     <div id="heroCard" class="card">
-      <div class="hrow"><p class="h">Weight distribution</p><div class="state" id="loadState">Waiting for data</div></div>
+      <div class="hrow"><p class="ch">Weight distribution</p><div class="state" id="loadState">Waiting for data</div></div>
       <div class="hero">
         <div class="split2">
           <div class="top">
-            <div><div class="lab"><i class="sw s1"></i>Front</div><div class="val" id="frontPct">–</div></div>
-            <div class="r"><div class="lab">Back</div><div class="val minor" id="backPct">–</div></div>
+            <div><div class="lab"><i class="sw s1"></i>Front</div><div class="val rounded" id="frontPct">–</div></div>
+            <div class="r"><div class="lab">Back</div><div class="val minor rounded" id="backPct">–</div></div>
           </div>
           <div class="split" aria-hidden="true"><i class="a" id="splitF"></i><i class="b" id="splitR"></i></div>
         </div>
         <div class="split2">
           <div class="top">
-            <div><div class="lab"><i class="sw s2"></i>Inside</div><div class="val" id="inPct">–</div></div>
-            <div class="r"><div class="lab">Outside</div><div class="val minor" id="outPct">–</div></div>
+            <div><div class="lab"><i class="sw s2"></i>Inside</div><div class="val rounded" id="inPct">–</div></div>
+            <div class="r"><div class="lab">Outside</div><div class="val minor rounded" id="outPct">–</div></div>
           </div>
           <div class="split inout" aria-hidden="true"><i class="a" id="splitA"></i><i class="b" id="splitB"></i></div>
         </div>
@@ -317,16 +387,16 @@ details[open] summary::before{content:"▾"}
           <div class="flegend"><span>Low<i class="ramp"></i>High</span><span><i class="copdot"></i>Centre of pressure</span></div>
         </div>
         <div>
-          <p class="h">By region</p>
+          <p class="sub">By region</p>
           <div id="regions"></div>
-          <p class="about" style="font-size:12px;margin:2px 0 0">Front = toes + forefoot. Back = midfoot + heel.</p>
+          <p class="note">Front = toes + forefoot.<br>Back = midfoot + heel.</p>
         </div>
       </div>
     </div>
 
     <div id="timeCard" class="card">
       <div class="hrow">
-        <p class="h">Last 10 seconds</p>
+        <p class="ch">Last 10 seconds</p>
         <div class="tlleg"><span><i class="ln" style="background:var(--s1)"></i>Front</span><span><i class="ln" style="background:var(--s2)"></i>Inside</span></div>
       </div>
       <div class="tlwrap"><canvas id="tl" aria-label="Front and inside share over the last 10 seconds"></canvas><div id="tip" class="hidden"></div></div>
@@ -335,8 +405,8 @@ details[open] summary::before{content:"▾"}
 
     <div id="dock" class="dock">
       <div class="in">
-        <button id="btnZero" type="button" disabled>Zero</button>
-        <button id="btnRec" type="button" class="rec" disabled>● Record</button>
+        <button id="btnZero" type="button" class="gray" disabled>Zero</button>
+        <button id="btnRec" type="button" disabled>● Record</button>
       </div>
     </div>
   </div>
@@ -344,76 +414,94 @@ details[open] summary::before{content:"▾"}
 
 <!-- ============================================================ Recordings -->
 <section id="tab-rec" class="tab page hidden" role="tabpanel">
-  <div class="card">
-    <p class="h">Recordings</p>
-    <div id="recList"></div>
-    <p class="about" id="recStore" style="margin-top:10px"></p>
-  </div>
+  <h1 class="large">Recordings</h1>
+  <div id="recList" class="group"></div>
+  <p class="gf" id="recStore"></p>
 </section>
 
 <!-- ============================================================ Calibrate -->
 <section id="tab-cal" class="tab page hidden" role="tabpanel">
-  <div id="calBox" class="card">
-    <p class="h">Calibrate</p>
-    <p class="about profNote"></p>
-    <p id="calNeed" class="need">Connect the board and Zero it to calibrate.</p>
-    <div class="set"><div>1. Zone gains<small id="calZoneInfo">Not calibrated</small></div>
-      <div class="kgin"><input id="calKg" type="number" inputmode="decimal" step="0.1" min="0.1" value="2" aria-label="Weight on the puck, kg"> kg
-        <button id="btnCalZones" type="button" disabled>Start</button></div></div>
-    <div class="zgrid" id="calGrid"></div>
-    <div class="set"><div>2. Body weight<small id="calBwInfo">Not set</small></div>
-      <div class="kgin"><input id="bwKg" type="number" inputmode="decimal" step="0.5" min="10" placeholder="60" aria-label="Body weight, kg"> kg
-        <button id="btnCalBw" type="button" disabled>Capture</button></div></div>
-    <div class="set"><div>Calibration<small>Removes the zone gains and the body-weight scale</small></div>
-      <button id="btnCalClear" type="button">Clear</button></div>
+  <h1 class="large">Calibrate</h1>
+  <p id="calNeed" class="need">Connect the board and Zero it to calibrate.</p>
+
+  <p class="gh">1 · Zone gains</p>
+  <div id="calBox" class="group">
+    <label class="cell" for="calKg"><span class="grow">Weight on the puck</span>
+      <input id="calKg" type="number" inputmode="decimal" step="0.1" min="0.1" value="2"><span class="unit">kg</span></label>
+    <div class="cell"><div class="zgrid grow" id="calGrid"></div></div>
+    <button id="btnCalZones" type="button" class="cellbtn" disabled>Start zone gains</button>
   </div>
-  <div class="card">
-    <details open>
-      <summary>How to calibrate</summary>
-      <div class="about">
-        <p>Connect, lay the insole flat on a table and tap <b>Zero</b> first.</p>
-        <p><b>1. Zone gains.</b> Use a rigid puck smaller than a zone (a coin) with a known weight on top.
-        Enter the total weight, tap <b>Start</b>, then load the highlighted zone and keep still. The app takes
-        the reading 3 s after the load settles, then asks you to lift. Run it again with a second weight
-        (for example 1 kg, then 3 kg) to measure how linear the zones are.</p>
-        <p><b>2. Body weight.</b> Put the insole in the boot, Zero again with the foot lifted, enter the
-        skater's weight, tap <b>Capture</b> and stand on this foot only until it says done.</p>
-      </div>
-    </details>
+  <p class="gf" id="calZoneInfo">Not calibrated</p>
+
+  <p class="gh">2 · Body weight</p>
+  <div class="group">
+    <label class="cell" for="bwKg"><span class="grow">Skater's weight</span>
+      <input id="bwKg" type="number" inputmode="decimal" step="0.5" min="10" placeholder="60"><span class="unit">kg</span></label>
+    <button id="btnCalBw" type="button" class="cellbtn" disabled>Capture body weight</button>
+  </div>
+  <p class="gf" id="calBwInfo">Not set</p>
+
+  <div class="group" style="margin-top:22px">
+    <button id="btnCalClear" type="button" class="cellbtn danger">Clear calibration</button>
+  </div>
+  <p class="gf">Removes the zone gains and the body-weight scale. <span class="profNote"></span></p>
+
+  <p class="gh">How to calibrate</p>
+  <div class="group">
+    <div class="prose">
+      <p>Connect, lay the insole flat on a table and tap <b>Zero</b> first.</p>
+      <p><b>1. Zone gains.</b> Use a rigid puck smaller than a zone (a coin) with a known weight on top.
+      Enter the total weight, tap <b>Start</b>, then load the highlighted zone and keep still. The app takes
+      the reading 3 s after the load settles, then asks you to lift. Run it again with a second weight
+      (for example 1 kg, then 3 kg) to measure how linear the zones are.</p>
+      <p><b>2. Body weight.</b> Put the insole in the boot, Zero again with the foot lifted, enter the
+      skater's weight, tap <b>Capture</b> and stand on this foot only until it says done.</p>
+    </div>
   </div>
 </section>
 
 <!-- ============================================================ Settings -->
 <section id="tab-set" class="tab page hidden" role="tabpanel">
-  <div class="card">
-    <p class="h">This insole</p>
-    <p class="about profNote"></p>
-    <div class="set"><div>Foot<small>Which boot the board is on</small></div>
+  <h1 class="large">Settings</h1>
+
+  <p class="gh">This insole</p>
+  <div class="group">
+    <div class="cell"><span class="grow">Foot</span>
       <div class="seg"><button type="button" data-side="L">Left</button><button type="button" data-side="R">Right</button></div></div>
-    <div class="set"><label for="optMirror"><span>Mirror zone layout<small>Use if pressing the inside shows up on the outside</small></span>
-      <input type="checkbox" id="optMirror"></label></div>
-    <div class="set"><label for="optLabels"><span>Zone labels<small>Show P numbers on the foot</small></span><input type="checkbox" id="optLabels"></label></div>
-    <div class="set"><div>Edit layout<small>Drag the zones on the foot. Pressing a zone rings it.</small></div>
-      <div class="btns" style="flex-wrap:nowrap;align-items:center"><button id="btnResetLayout" type="button" class="sm">Reset</button><input type="checkbox" id="optEdit" aria-label="Edit layout"></div></div>
-    <div class="set"><div>Zero offsets<small id="zeroInfo">None</small></div><button id="btnClearZero" type="button" class="sm">Clear</button></div>
+    <label class="cell" for="optMirror"><span class="grow">Mirror zone layout<small>If pressing the inside shows up on the outside</small></span>
+      <input type="checkbox" class="tg" id="optMirror"></label>
+    <label class="cell" for="optLabels"><span class="grow">Zone labels</span><input type="checkbox" class="tg" id="optLabels"></label>
+    <label class="cell" for="optEdit"><span class="grow">Edit layout<small>Drag the zones on the Live tab; pressing a zone rings it</small></span>
+      <input type="checkbox" class="tg" id="optEdit"></label>
+    <button id="btnResetLayout" type="button" class="cellbtn">Reset layout</button>
+    <div class="cell"><span class="grow">Zero offsets</span><span class="val" id="zeroInfo">None</span></div>
+    <button id="btnClearZero" type="button" class="cellbtn danger">Clear zero</button>
   </div>
-  <div class="card">
-    <p class="h">Board</p>
-    <div class="set"><div>Scan rate<small>Frames per second from the board</small></div>
-      <select id="optRate" aria-label="Scan rate"><option>50</option><option>100</option><option>200</option><option>300</option></select></div>
-    <div class="set"><div>Standby<small>Stand on the heel or press BOOT to wake</small></div><button id="btnSleep" type="button" class="sm" disabled>Sleep</button></div>
-    <div class="set"><div>Demo<small>Simulated data, no board needed</small></div><button id="btnDemoSet" type="button" class="sm">Start</button></div>
+  <p class="gf profNote"></p>
+
+  <p class="gh">Board</p>
+  <div class="group">
+    <div class="cell"><span class="grow">Scan rate</span>
+      <select id="optRate" aria-label="Scan rate"><option value="50">50 Hz</option><option value="100">100 Hz</option><option value="200">200 Hz</option><option value="300">300 Hz</option></select></div>
+    <button id="btnSleep" type="button" class="cellbtn" disabled>Put board in standby</button>
+    <button id="btnDemoSet" type="button" class="cellbtn">Start demo</button>
   </div>
-  <div class="card">
+  <p class="gf">In standby, stand on the heel for a second or press BOOT to wake the board.</p>
+
+  <p class="gh">Appearance</p>
+  <div class="group">
+    <div class="cell"><div class="seg wide"><button type="button" data-theme-opt="auto">Automatic</button><button type="button" data-theme-opt="light">Light</button><button type="button" data-theme-opt="dark">Dark</button></div></div>
+  </div>
+
+  <p class="gh">More</p>
+  <div class="group">
     <details id="zonesBox">
-      <summary>Zones (live mV)</summary>
-      <div class="zgrid" id="zgrid"></div>
+      <summary class="cell">Zones (live mV)</summary>
+      <div class="cellpad"><div class="zgrid" id="zgrid"></div></div>
     </details>
-  </div>
-  <div class="card">
     <details>
-      <summary>How the numbers work</summary>
-      <div class="about">
+      <summary class="cell">How the numbers work</summary>
+      <div class="prose">
         <p>Each zone is an FSR in a divider with 47 kΩ. The app turns its voltage into a relative conductance,
         g = V / (3.3 V − V), which rises roughly in proportion to force. <b>Zero</b> stores each zone's
         unloaded voltage (plus 25 mV of noise margin) and subtracts it.</p>
@@ -431,7 +519,7 @@ details[open] summary::before{content:"▾"}
       </div>
     </details>
   </div>
-  <div class="ver">app v1.8.1</div>
+  <div class="ver">app v1.9</div>
 </section>
 
 </div>
@@ -467,7 +555,7 @@ function loadSettings() {
   try { return JSON.parse(localStorage.getItem('insole.settings') || '{}') || {}; } catch (e) { return {}; }
 }
 const S = Object.assign(
-  { side: 'R', mirror: false, labels: true, rate: 200, custom: null, tare: null, cal: null }, loadSettings());
+  { side: 'R', mirror: false, labels: true, rate: 200, custom: null, tare: null, cal: null, theme: 'auto' }, loadSettings());
 const save = () => { try { localStorage.setItem('insole.settings', JSON.stringify(S)); } catch (e) { /* storage blocked */ } };
 
 // Zero, calibration and zone layout belong to one insole, so each board name keeps its own set.
@@ -705,12 +793,17 @@ const heat = document.createElement('canvas'); heat.width = GW; heat.height = GH
 const hctx = heat.getContext('2d'), himg = hctx.createImageData(GW, GH);
 let box = null, footPath = null, dpr = 1;
 
-// Sequential, one hue (aqua: neither chart line uses it), OKLCH lightness 0.30 -> 0.87 as the load rises;
-// transparent where there is no load.
-const LUT = (() => {
-  const stops = [[0, [8, 54, 46, 0]], [0.05, [8, 54, 46, 150]], [0.2, [0, 91, 77, 220]],
-    [0.36, [0, 129, 111, 245]], [0.52, [32, 169, 146, 255]], [0.68, [88, 203, 180, 255]],
-    [0.84, [118, 217, 196, 255]], [1, [149, 231, 212, 255]]];
+// Sequential, one hue (aqua: neither chart line uses it); transparent where there is no load.
+// Dark mode: OKLCH lightness 0.30 -> 0.87 as the load rises. Light mode: the same steps, light -> dark.
+let LUT = null;
+function buildLut(light) {
+  const stops = light
+    ? [[0, [204, 250, 238, 0]], [0.05, [204, 250, 238, 170]], [0.2, [149, 231, 212, 230]],
+      [0.36, [88, 203, 180, 250]], [0.52, [32, 169, 146, 255]], [0.68, [0, 129, 111, 255]],
+      [0.84, [0, 91, 77, 255]], [1, [8, 54, 46, 255]]]
+    : [[0, [8, 54, 46, 0]], [0.05, [8, 54, 46, 150]], [0.2, [0, 91, 77, 220]],
+      [0.36, [0, 129, 111, 245]], [0.52, [32, 169, 146, 255]], [0.68, [88, 203, 180, 255]],
+      [0.84, [118, 217, 196, 255]], [1, [149, 231, 212, 255]]];
   const lut = new Uint8ClampedArray(256 * 4);
   for (let i = 0; i < 256; i++) {
     const v = i / 255;
@@ -718,8 +811,32 @@ const LUT = (() => {
     const [a, ca] = stops[s], [b, cb] = stops[s + 1], f = (v - a) / (b - a);
     for (let k = 0; k < 4; k++) lut[i * 4 + k] = ca[k] + (cb[k] - ca[k]) * f;
   }
-  return lut;
-})();
+  LUT = lut;
+}
+
+// Canvas colours come from the CSS variables of the active theme.
+const TH = {};
+const lightQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+function applyTheme() {
+  const mode = S.theme || 'auto';
+  const light = mode === 'light' || (mode === 'auto' && !!lightQuery && lightQuery.matches);
+  document.documentElement.dataset.theme = light ? 'light' : 'dark';
+  const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
+  Object.assign(TH, { light, foot: v('--cv-foot'), outline: v('--cv-outline'), region: v('--cv-region'),
+    dot: v('--cv-dot'), label: v('--cv-label'), halo: v('--cv-halo'), edit: v('--cv-edit'),
+    editFill: v('--cv-editfill'), grid: v('--cv-grid'), grid50: v('--cv-grid50'), axis: v('--cv-axis'),
+    ring: v('--cv-ring'), cell: v('--cell'), text: v('--label'), s1: v('--s1'), s2: v('--s2'),
+    warn: v('--orange'), good: v('--green') });
+  SER[0].col = TH.s1; SER[1].col = TH.s2;
+  buildLut(light);
+  const meta = document.querySelector('meta[name=theme-color]');
+  if (meta) meta.content = light ? '#f2f2f7' : '#000000';
+  document.querySelectorAll('[data-theme-opt]').forEach(b => b.classList.toggle('on', b.dataset.themeOpt === mode));
+}
+if (lightQuery) {
+  const onSys = () => { if ((S.theme || 'auto') === 'auto') applyTheme(); };
+  if (lightQuery.addEventListener) lightQuery.addEventListener('change', onSys); else if (lightQuery.addListener) lightQuery.addListener(onSys);
+}
 
 function layoutCanvas() {
   if (!G) return;
@@ -745,7 +862,7 @@ function draw(now) {
   if (!box) return;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, box.cw, box.ch);
-  ctx.fillStyle = '#111925';
+  ctx.fillStyle = TH.foot;
   ctx.fill(footPath);
 
   const m = st.m;
@@ -766,14 +883,14 @@ function draw(now) {
 
   // region boundaries
   ctx.save(); ctx.clip(footPath);
-  ctx.strokeStyle = 'rgba(255,255,255,0.09)'; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
+  ctx.strokeStyle = TH.region; ctx.setLineDash([3, 4]); ctx.lineWidth = 1;
   for (let r = 0; r < 3; r++) {
     const [, y] = px(0, REGIONS[r][1]);
     ctx.beginPath(); ctx.moveTo(box.x, y); ctx.lineTo(box.x + box.w, y); ctx.stroke();
   }
   ctx.restore();
   ctx.setLineDash([]);
-  ctx.strokeStyle = '#3b4a5e'; ctx.lineWidth = 1.5; ctx.stroke(footPath);
+  ctx.strokeStyle = TH.outline; ctx.lineWidth = 1.5; ctx.stroke(footPath);
 
   // zones
   const edit = $('optEdit').checked;
@@ -785,14 +902,14 @@ function draw(now) {
     const [X, Y] = px(x, y);
     if (edit) {
       ctx.beginPath(); ctx.arc(X, Y, 12, 0, 7);
-      ctx.fillStyle = z === maxZ ? 'rgba(255,255,255,0.35)' : 'rgba(15,20,28,0.55)'; ctx.fill();
-      ctx.strokeStyle = z === maxZ ? '#fff' : '#b8c2d0'; ctx.lineWidth = z === maxZ ? 2.5 : 1.5; ctx.stroke();
-      ctx.fillStyle = '#e8edf4'; ctx.fillText('P' + ZONES[z], X, Y);
+      ctx.fillStyle = z === maxZ ? (TH.light ? 'rgba(0,0,0,0.15)' : 'rgba(255,255,255,0.35)') : TH.editFill; ctx.fill();
+      ctx.strokeStyle = z === maxZ ? TH.text : TH.edit; ctx.lineWidth = z === maxZ ? 2.5 : 1.5; ctx.stroke();
+      ctx.fillStyle = TH.text; ctx.fillText('P' + ZONES[z], X, Y);
     } else {
-      ctx.beginPath(); ctx.arc(X, Y, 2.2, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fill();
+      ctx.beginPath(); ctx.arc(X, Y, 2.2, 0, 7); ctx.fillStyle = TH.dot; ctx.fill();
       if (S.labels) {
-        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,14,20,0.55)'; ctx.strokeText('P' + ZONES[z], X, Y + 10);
-        ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillText('P' + ZONES[z], X, Y + 10);
+        ctx.lineWidth = 3; ctx.strokeStyle = TH.halo; ctx.strokeText('P' + ZONES[z], X, Y + 10);
+        ctx.fillStyle = TH.label; ctx.fillText('P' + ZONES[z], X, Y + 10);
       }
     }
   });
@@ -802,8 +919,8 @@ function draw(now) {
     const [X, Y] = px(...G.pos[ZI[st.cal.order[st.cal.i]]]);
     const r = 14 + 3 * Math.sin(now / 180);
     ctx.beginPath(); ctx.arc(X, Y, r, 0, 7);
-    ctx.lineWidth = 3; ctx.strokeStyle = st.cal.phase === 'lift' ? '#3ecf8e' : '#f5b642'; ctx.stroke();
-    ctx.font = 'bold 11px -apple-system,system-ui,sans-serif'; ctx.fillStyle = '#fff';
+    ctx.lineWidth = 3; ctx.strokeStyle = st.cal.phase === 'lift' ? TH.good : TH.warn; ctx.stroke();
+    ctx.font = 'bold 11px -apple-system,system-ui,sans-serif'; ctx.fillStyle = TH.text;
     ctx.fillText('P' + st.cal.order[st.cal.i], X, Y);
   }
 
@@ -824,7 +941,7 @@ function draw(now) {
   if (m && m.loaded) {
     const [X, Y] = px(m.cx, m.cy);
     ctx.beginPath(); ctx.arc(X, Y, 7, 0, 7);
-    ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = '#0f141c'; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = TH.ring; ctx.stroke();
   }
 }
 
@@ -880,12 +997,12 @@ function tlDraw(now) {
   const X = t => L + pw * (1 - (now - t) / TL_MS), Y = v => T + ph * (1 - v / 100);
   c.setTransform(tl.dpr, 0, 0, tl.dpr, 0, 0);
   c.clearRect(0, 0, W, H);
-  c.font = '10.5px -apple-system,system-ui,sans-serif'; c.textBaseline = 'middle';
+  c.font = '11px -apple-system,system-ui,sans-serif'; c.textBaseline = 'middle';
   // grid and axis labels (recessive)
   [0, 50, 100].forEach(v => {
-    c.strokeStyle = v === 50 ? '#344156' : '#232d3b'; c.lineWidth = 1; c.setLineDash(v === 50 ? [3, 4] : []);
+    c.strokeStyle = v === 50 ? TH.grid50 : TH.grid; c.lineWidth = 1; c.setLineDash(v === 50 ? [3, 4] : []);
     c.beginPath(); c.moveTo(L, Math.round(Y(v)) + 0.5); c.lineTo(L + pw, Math.round(Y(v)) + 0.5); c.stroke();
-    c.fillStyle = '#8a96a8'; c.textAlign = 'right'; c.fillText(v + '%', L - 6, Y(v));
+    c.fillStyle = TH.axis; c.textAlign = 'right'; c.fillText(v + '%', L - 6, Y(v));
   });
   c.setLineDash([]);
   c.textAlign = 'center'; c.textBaseline = 'alphabetic';
@@ -918,8 +1035,8 @@ function tlDraw(now) {
     SER.forEach((s, k) => {
       const y0 = Y(lastP[s.i]);
       c.beginPath(); c.arc(X(lastP[0]), y0, 3.5, 0, 7); c.fillStyle = s.col; c.fill();
-      c.lineWidth = 2; c.strokeStyle = '#161d28'; c.stroke();
-      c.fillStyle = '#e8edf4'; c.font = '600 11.5px -apple-system,system-ui,sans-serif';
+      c.lineWidth = 2; c.strokeStyle = TH.cell; c.stroke();
+      c.fillStyle = TH.text; c.font = '600 11.5px -apple-system,system-ui,sans-serif';
       c.textAlign = 'left'; c.textBaseline = 'middle';
       c.fillText(Math.round(lastP[s.i]) + '%', L + pw + 7, Math.min(H - B, Math.max(T, ys[k])));
     });
@@ -932,11 +1049,11 @@ function tlDraw(now) {
   for (const p of buf) if (!best || Math.abs(p[0] - tAt) < Math.abs(best[0] - tAt)) best = p;
   if (!best || Math.abs(best[0] - tAt) > 300 || now - best[0] > TL_MS) { tip.classList.add('hidden'); return; }
   const xx = Math.round(X(best[0])) + 0.5;
-  c.strokeStyle = '#8a96a8'; c.lineWidth = 1;
+  c.strokeStyle = TH.axis; c.lineWidth = 1;
   c.beginPath(); c.moveTo(xx, T); c.lineTo(xx, T + ph); c.stroke();
   if (best[1] !== null) SER.forEach(s => {
     c.beginPath(); c.arc(xx, Y(best[s.i]), 4.5, 0, 7); c.fillStyle = s.col; c.fill();
-    c.lineWidth = 2; c.strokeStyle = '#161d28'; c.stroke();
+    c.lineWidth = 2; c.strokeStyle = TH.cell; c.stroke();
   });
   const ago = ((now - best[0]) / 1000).toFixed(1);
   tip.innerHTML = `<div class="t">${ago === '0.0' ? 'now' : '−' + ago + ' s'}</div>` + (best[1] === null
@@ -1475,8 +1592,8 @@ function syncButtons() {
   const live = st.mode === 'live', demo = st.mode === 'demo', streaming = live || demo;
   const linked = live || st.mode === 'reconnecting';
   $('btnConnect').textContent = linked ? 'Disconnect' : 'Connect';
-  $('btnConnect').className = 'sm' + (linked ? '' : ' primary');
-  $('btnDemoSet').textContent = demo ? 'Stop' : 'Start';
+  $('btnConnect').className = 'navbtn' + (linked ? ' danger' : ' primary');
+  $('btnDemoSet').textContent = demo ? 'Stop demo' : 'Start demo';
   // the Live tab: onboarding when nothing is connected, the dashboard otherwise
   const showDash = st.mode !== 'idle' || !!st.rec;
   $('empty').classList.toggle('hidden', showDash);
@@ -1515,15 +1632,19 @@ function syncSettingsUi() {
 
 let toastTimer = 0;
 // tabs
+const TAB_TITLES = { live: 'Live', rec: 'Recordings', cal: 'Calibrate', set: 'Settings' };
+const onScroll = () => document.body.classList.toggle('scrolled', window.scrollY > 34);
+window.addEventListener('scroll', onScroll, { passive: true });
 function showTab(name) {
   curTab = name;
+  $('navTitle').textContent = TAB_TITLES[name];
   document.querySelectorAll('nav.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
   document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + name));
   if (name === 'rec') refreshRecList();
   syncButtons();
 }
 document.querySelectorAll('nav.tabs [data-tab]').forEach(b => b.onclick = () => {
-  if (curTab !== b.dataset.tab) { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); }
+  if (curTab !== b.dataset.tab) { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); onScroll(); }
 });
 
 function toast(msg) {
@@ -1546,6 +1667,7 @@ document.querySelectorAll('[data-side]').forEach(b => b.onclick = () => {
 });
 $('optMirror').onchange = e => { S.mirror = e.target.checked; S.custom = null; save(); buildGeometry(); syncSettingsUi(); };
 $('optLabels').onchange = e => { S.labels = e.target.checked; save(); };
+document.querySelectorAll('[data-theme-opt]').forEach(b => b.onclick = () => { S.theme = b.dataset.themeOpt; save(); applyTheme(); });
 $('btnResetLayout').onclick = () => { S.custom = null; save(); buildGeometry(); toast('Layout reset'); };
 $('optRate').onchange = e => { S.rate = +e.target.value; save(); sendCtrl('rate ' + S.rate); st.trk.lost = 0; };
 $('btnClearZero').onclick = () => { S.tare = null; save(); syncSettingsUi(); toast('Zero cleared'); };
@@ -1566,8 +1688,9 @@ $('btnCalClear').onclick = clearCal;
 
 if (!navigator.bluetooth) {
   $('noBt').classList.remove('hidden');
-  $('btnDemo').className = 'primary'; $('btnConnect2').className = '';
+  $('btnDemo').className = 'big primary'; $('btnConnect2').className = 'big gray';
 }
+applyTheme();
 fitCal();
 buildGeometry();
 syncSettingsUi();

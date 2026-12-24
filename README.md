@@ -16,15 +16,16 @@ Web Bluetooth only works on an **https** page (or `http://localhost`).
 ## Use
 
 The app has four tabs: **Live**, **Recordings**, **Calibrate** and **Settings** (along the bottom on a
-phone, along the top on a computer).
+phone, floating at the top on a computer). It follows the phone's light or dark mode; **Settings >
+Appearance** can fix it to Light or Dark.
 
 1. **Connect**, then pick `FS-INS R` (or `L`).
 2. Lift the foot off the insole and tap **Zero**. This stores the unloaded voltages; they are kept between visits.
    Until then an amber "Not zeroed" banner with its own Zero button shows (not in the demo). If zones read above 300 mV or move while zeroing, it asks before
    using them (a laced boot can press zones legitimately).
 3. Watch the live view: **Front / Back** (toes + forefoot against midfoot + heel) and **Inside / Outside**
-   in large numbers, the pressure map (one aqua scale, darker = less, lighter = more, relative to the
-   highest recent load; blue and orange are kept for the Front and Inside lines) with the centre of pressure (white dot and trail), the four region shares, and a
+   in large numbers, the pressure map (one aqua scale, relative to the highest recent load: in dark mode
+   brighter = more, in light mode darker = more; blue and orange are kept for the Front and Inside lines) with the centre of pressure (white dot and trail), the four region shares, and a
    chart of front % and inside % over the last 10 s. Touch or hover the chart to read a moment.
 4. **Record**, then **Stop** (the bar at the bottom shows the elapsed time; a red dot on the Live tab shows a
    recording is running). Open the **Recordings** tab: pick **Full CSV** (raw mV, derived
@@ -65,7 +66,7 @@ Each board name (`FS-INS L`, `FS-INS R`) keeps its own zero, calibration and zon
 too. A recording copies these when it starts, and the CSV is computed from that copy, so re-zeroing or
 recalibrating before exporting does not change it. Zero and calibration are disabled while recording.
 
-Settings: the demo, foot side, mirror the zone layout, zone labels, drag zones to new positions ("Edit layout"; the
+Settings: the demo, appearance, foot side, mirror the zone layout, zone labels, drag zones to new positions ("Edit layout"; the
 zone you press gets a ring), scan rate, standby. In standby (firmware 1.1) the board wakes when you stand on the heel for about a
 second or press its BOOT button; it also goes into standby by itself after 5 min with no connection, or
 when BOOT is held for 2 s.
