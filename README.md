@@ -82,3 +82,16 @@ Regions: toes = row 1, forefoot = rows 2–3, midfoot = row 4, heel = rows 5–6
 
 See the header comment in `firmware/insole_ble/insole_ble.ino`: 16 channels × 12 bit per frame,
 up to 8 frames per notification, plus frame index, timestamp, period and battery.
+
+## Code and tests
+
+- `index.html`: the page (Bluetooth, drawing, settings, calibration wizard, recordings storage).
+- `core.js`: the maths, with no page code: packet decoding and lost-frame counting, the load formula,
+  centre of pressure and region shares, the calibration fit, the foot and zone layout, the battery
+  curve, the zero check and the CSV format. The page loads it as `core.js?v=…`. Raise that number
+  together with the version label when `core.js` changes, so phones don't mix a new page with an
+  old cached `core.js`.
+- `test/core.test.js`: tests for `core.js`. Run from the `Codebase` folder with `node --test app/test`
+  (Node 18 or newer, nothing to install). The tests aren't published to the site.
+
+Publish `index.html`, `core.js` and `README.md` together.
