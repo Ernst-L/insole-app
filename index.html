@@ -170,7 +170,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
   </details>
 </div>
 
-<div class="ver">app v1.1</div>
+<div class="ver">app v1.2</div>
 </div>
 <div id="toast"></div>
 
@@ -180,13 +180,15 @@ function showErr(msg) {
   const el = document.getElementById('err');
   if (!el) return;
   el.classList.remove('hidden');
-  el.textContent += (el.textContent ? '\n' : '') + 'Error: ' + msg;
+  if (!el.textContent) el.textContent = navigator.userAgent + '\n';
+  el.textContent += '\nError: ' + msg;
 }
 window.addEventListener('error', e => showErr(`${e.message} (line ${e.lineno})`));
 window.addEventListener('unhandledrejection', e => showErr(String(e.reason && e.reason.message || e.reason)));
 </script>
-<script>
+<script id="main">
 'use strict';
+try {
 const $ = id => document.getElementById(id);
 
 // ---------------------------------------------------------------- constants
@@ -220,10 +222,12 @@ const RIGHT_FOOT = [
 ];
 
 // ---------------------------------------------------------------- settings
+function loadSettings() {
+  try { return JSON.parse(localStorage.getItem('insole.settings') || '{}') || {}; } catch (e) { return {}; }
+}
 const S = Object.assign(
-  { side: 'R', mirror: false, labels: true, rate: 200, custom: null, tare: null },
-  JSON.parse(localStorage.getItem('insole.settings') || '{}'));
-const save = () => localStorage.setItem('insole.settings', JSON.stringify(S));
+  { side: 'R', mirror: false, labels: true, rate: 200, custom: null, tare: null }, loadSettings());
+const save = () => { try { localStorage.setItem('insole.settings', JSON.stringify(S)); } catch (e) { /* storage blocked */ } };
 
 // ---------------------------------------------------------------- geometry
 let G = null;
@@ -543,7 +547,8 @@ function layoutCanvas() {
   G.poly.forEach(([x, y], i) => footPath[i ? 'lineTo' : 'moveTo'](box.x + x * box.w, box.y + y * box.h));
   footPath.closePath();
 }
-new ResizeObserver(layoutCanvas).observe($('footBox'));
+if (window.ResizeObserver) new ResizeObserver(layoutCanvas).observe($('footBox'));
+else window.addEventListener('resize', layoutCanvas);
 
 const px = (x, y) => [box.x + x * box.w, box.y + y * box.h];
 
@@ -847,6 +852,17 @@ syncSettingsUi();
 syncButtons();
 requestAnimationFrame(tick);
 if (new URLSearchParams(location.search).has('demo')) startDemo();
+window.__insoleOk = true;
+} catch (e) {
+  showErr(`${e.name}: ${e.message}` + (e.stack ? '\n' + String(e.stack).split('\n').slice(0, 5).join('\n') : ''));
+}
+</script>
+<script>
+// If the main script did not finish, check it for a syntax error (which the try above cannot catch).
+if (!window.__insoleOk) {
+  try { new Function(document.getElementById('main').textContent); showErr('main script did not run to the end'); }
+  catch (e) { showErr(`${e.name}: ${e.message}`); }
+}
 </script>
 </body>
 </html>
