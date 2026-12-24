@@ -18,7 +18,31 @@ Web Bluetooth only works on an **https** page (or `http://localhost`).
 1. **Connect**, then pick `FS-INS R` (or `L`).
 2. Lift the foot off the insole and tap **Zero**. This stores the unloaded voltages; they are kept between visits.
 3. Watch the heatmap, the centre of pressure (white dot and trail), the toe/forefoot/midfoot/heel shares and the inside/outside edge split.
-4. **Record**, then **Stop**, then **Export** to share or save a CSV (raw mV per frame plus derived columns).
+4. **Record**, then **Stop**, then **Export** to share or save a CSV (raw mV per frame plus derived columns,
+   and the cell voltage in `vbat_mV`).
+
+The battery estimate sits at the top right while streaming: a percentage from the cell voltage, smoothed over
+about 15 s. It turns amber at 20 % and red at 5 %; the board sleeps at 3.40 V (0 %). It reads a few percent
+low under load and close to 100 % while the cell charges on USB. "USB / no cell" means no cell voltage was seen.
+
+## Calibrate
+
+Open **Calibrate** (needs the board connected and a **Zero** first).
+
+1. **Zone gains** (once per insole, insole flat on a table). Put a rigid puck smaller than a zone
+   (a coin) under a known weight. Enter the total weight, tap **Start**, and load the zone the
+   app rings on the foot. Keep still: it takes the reading 3 s after the load settles, buzzes,
+   and asks you to lift. **Back** redoes a zone, **Skip** leaves it out. Run it a second time with
+   another weight (for example 1 kg and 3 kg) so the app can fit how the zones respond:
+   load = c·Fⁿ, one c per zone and one n for all. With one weight, n = 1 is assumed.
+   A ⚠ beside a zone means a neighbour rose more than 15 % while it was loaded.
+2. **Body weight** (once per skater, insole in the boot). Zero with the foot lifted, enter the
+   weight, tap **Capture**, stand on this foot only for the 3 s countdown and 3 s hold. The total
+   is then shown in kg. Re-capture after changing the zone gains (the app says when it's out of date).
+
+Percentages and the centre of pressure use the gain-matched values once zone gains exist.
+The CSV keeps the raw mV and raw load, and adds `_force` columns, `total_kg` and the calibration
+in `#` lines.
 
 Settings: foot side, mirror the zone layout, zone labels, drag zones to new positions ("Edit layout"; the
 zone you press gets a ring), scan rate, sleep the board.

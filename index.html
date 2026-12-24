@@ -28,6 +28,8 @@ h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em}
 .pill.busy{color:var(--warn);border-color:#5a4720;background:#261f10}
 .pill.err{color:var(--bad);border-color:#5b2626;background:#2a1414}
 .batt{font-size:12px;color:var(--muted);white-space:nowrap}
+.batt.low{color:var(--warn)}
+.batt.crit{color:var(--bad);font-weight:600}
 button,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;
   padding:9px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
 button.primary{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:600}
@@ -75,6 +77,12 @@ details[open] summary::before{content:"▾ "}
 .seg button{border:0;border-radius:0;padding:7px 14px}
 .seg button.on{background:var(--accent);color:#06121f;font-weight:600}
 input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+input[type=number]{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;width:76px}
+.calrun{margin-bottom:12px;border-color:#24456b}
+.calrun .big{font-size:18px;font-weight:600;margin-bottom:4px}
+.calrun .btns{margin-top:10px}
+.kgin{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.zc.none{opacity:.5}
 .about{font-size:13px;color:var(--muted)}
 .about p{margin:6px 0}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
@@ -131,6 +139,16 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
   <button id="btnExport" disabled>Export</button>
 </div>
 
+<div id="calRun" class="card calrun hidden">
+  <div class="big" id="calMsg"></div>
+  <div class="stats" id="calSub"></div>
+  <div class="btns">
+    <button id="btnCalBack">Back</button>
+    <button id="btnCalSkip">Skip zone</button>
+    <button id="btnCalStop" class="primary">Finish</button>
+  </div>
+</div>
+
 <div class="card">
   <details id="zonesBox">
     <summary>Zones (live mV)</summary>
@@ -156,6 +174,30 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
 </div>
 
 <div class="card" style="margin-top:10px">
+  <details id="calBox">
+    <summary>Calibrate</summary>
+    <div class="about">
+      <p>Connect, lay the insole flat on a table and tap <b>Zero</b> first.</p>
+      <p><b>1. Zone gains.</b> Use a rigid puck smaller than a zone (a coin) with a known weight on top.
+      Enter the total weight, tap <b>Start</b>, then load the highlighted zone and keep still. The app takes
+      the reading 3 s after the load settles, then asks you to lift. Run it again with a second weight
+      (for example 1 kg, then 3 kg) to measure how linear the zones are.</p>
+      <p><b>2. Body weight.</b> Put the insole in the boot, Zero again with the foot lifted, enter the
+      skater's weight, tap <b>Capture</b> and stand on this foot only until it says done.</p>
+    </div>
+    <div class="set"><div>1. Zone gains<small id="calZoneInfo">Not calibrated</small></div>
+      <div class="kgin"><input id="calKg" type="number" inputmode="decimal" step="0.1" min="0.1" value="2"> kg
+        <button id="btnCalZones" disabled>Start</button></div></div>
+    <div class="zgrid" id="calGrid"></div>
+    <div class="set"><div>2. Body weight<small id="calBwInfo">Not set</small></div>
+      <div class="kgin"><input id="bwKg" type="number" inputmode="decimal" step="0.5" min="10" placeholder="60"> kg
+        <button id="btnCalBw" disabled>Capture</button></div></div>
+    <div class="set"><div>Calibration<small>Removes the zone gains and the body-weight scale</small></div>
+      <button id="btnCalClear">Clear</button></div>
+  </details>
+</div>
+
+<div class="card" style="margin-top:10px">
   <details>
     <summary>How the numbers work</summary>
     <div class="about">
@@ -164,13 +206,18 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
       unloaded voltage (plus 25 mV of noise margin) and subtracts it.</p>
       <p>Percentages are each region's share of the summed load. Toes = first row, forefoot = rows 2–3,
       midfoot = row 4, heel = rows 5–6. Inside/outside uses the zone's side of the foot's centre line; centre zones count half.</p>
-      <p>The values are not calibrated to newtons or kilograms. Zones are not gain-matched.</p>
-      <p>CSV export holds raw mV for every frame plus the derived columns, and the zero offsets and zone positions in # lines at the top.</p>
+      <p>Without calibration the values are relative and zones are not gain-matched. With <b>zone gains</b>,
+      each zone's load is converted to "kg on the puck" with load = c·F<sup>n</sup>: one c per zone, and one
+      exponent n shared by all zones (n = 1 if only one weight was used). The percentages then use these
+      matched values. With the <b>body weight</b> scale the total is shown in kg. It is approximate: part of
+      the weight lands outside the 16 zones and on the boot.</p>
+      <p>CSV export holds raw mV for every frame plus the derived columns, the zero offsets, zone positions
+      and calibration in # lines at the top.</p>
     </div>
   </details>
 </div>
 
-<div class="ver">app v1.2</div>
+<div class="ver">app v1.4</div>
 </div>
 <div id="toast"></div>
 
@@ -226,7 +273,7 @@ function loadSettings() {
   try { return JSON.parse(localStorage.getItem('insole.settings') || '{}') || {}; } catch (e) { return {}; }
 }
 const S = Object.assign(
-  { side: 'R', mirror: false, labels: true, rate: 200, custom: null, tare: null }, loadSettings());
+  { side: 'R', mirror: false, labels: true, rate: 200, custom: null, tare: null, cal: null }, loadSettings());
 const save = () => { try { localStorage.setItem('insole.settings', JSON.stringify(S)); } catch (e) { /* storage blocked */ } };
 
 // ---------------------------------------------------------------- geometry
@@ -297,24 +344,64 @@ function buildKernel() {
   G.kernel = k;
 }
 
+// ---------------------------------------------------------------- calibration
+// S.cal = { rev, points: [{ p, kg, l, spread, nb }], bw: { kg, scale, rev, basis } | null }
+//   points: zone P line, weight on the puck, mean raw load, (max-min)/mean while captured,
+//   highest other zone / this zone. rev counts point changes; bw is valid only for the rev it was taken at.
+// Fit: l = c_z * F^n per zone (log-log, per-zone intercept, shared slope n). F = (l / c_z)^(1/n).
+let CF = null;
+
+function fitCal() {
+  CF = null;
+  const pts = (S.cal && S.cal.points) || [];
+  const byZ = ZONES.map(() => []);
+  pts.forEach(q => { const z = ZI[q.p]; if (z !== undefined && q.l > 0 && q.kg > 0) byZ[z].push([Math.log(q.kg), Math.log(q.l)]); });
+  let sxy = 0, sxx = 0;
+  byZ.forEach(a => {
+    if (a.length < 2) return;
+    const mx = a.reduce((s, v) => s + v[0], 0) / a.length, my = a.reduce((s, v) => s + v[1], 0) / a.length;
+    a.forEach(([x, y]) => { sxy += (x - mx) * (y - my); sxx += (x - mx) * (x - mx); });
+  });
+  const multi = sxx > 1e-4;
+  const n = multi ? Math.min(2, Math.max(0.5, sxy / sxx)) : 1;
+  const c = byZ.map(a => a.length ? Math.exp(a.reduce((s, [x, y]) => s + y - n * x, 0) / a.length) : 0);
+  const have = c.filter(v => v > 0);
+  if (!have.length) return;
+  const cMean = Math.exp(have.reduce((s, v) => s + Math.log(v), 0) / have.length);
+  CF = { n, c, cMean, nz: have.length, multi, weights: [...new Set(pts.map(q => q.kg))].sort((a, b) => a - b) };
+}
+
+// raw load -> matched force ("kg on the puck"); uncalibrated zones use the mean gain
+function toForce(z, r) {
+  if (!CF || r <= 0) return r;
+  return Math.pow(r / (CF.c[z] || CF.cMean), 1 / CF.n);
+}
+
+const bwValid = () => !!(S.cal && S.cal.bw && S.cal.bw.rev === S.cal.rev);
+
 // ---------------------------------------------------------------- metrics
 const g = v => { v = Math.min(Math.max(v, 0), VS - 50); return v / (VS - v); };
 
+// raw: uncalibrated load per zone (used for zero/calibration and the "loaded" test).
+// loads: gain-matched if zone gains exist, else the same as raw. kg: total in kg if body weight is set.
 function metrics(mv) {
-  const loads = new Float32Array(16);
-  let total = 0, cx = 0, cy = 0, med = 0;
+  const raw = new Float32Array(16), loads = new Float32Array(16);
+  let rawTotal = 0, total = 0, cx = 0, cy = 0, med = 0;
   const reg = [0, 0, 0, 0];
   for (let z = 0; z < 16; z++) {
     const zero = S.tare ? S.tare[z] : 0;
-    const l = Math.max(0, g(mv[z]) - g(zero + NOISE_MV));
+    const r = Math.max(0, g(mv[z]) - g(zero + NOISE_MV));
+    const l = toForce(z, r);
+    raw[z] = r; rawTotal += r;
     loads[z] = l; total += l;
     cx += l * G.pos[z][0]; cy += l * G.pos[z][1];
     med += l * G.medial[z];
     reg[G.region[z]] += l;
   }
-  if (total < MIN_TOTAL) return { loads, total, loaded: false };
-  return { loads, total, loaded: true, cx: cx / total, cy: cy / total,
-    reg: reg.map(r => r / total * 100), medial: med / total * 100 };
+  if (rawTotal < MIN_TOTAL || total <= 0) return { raw, rawTotal, loads, total, loaded: false, kg: null };
+  return { raw, rawTotal, loads, total, loaded: true, cx: cx / total, cy: cy / total,
+    reg: reg.map(r => r / total * 100), medial: med / total * 100,
+    kg: bwValid() ? total * S.cal.bw.scale : null };
 }
 
 // ---------------------------------------------------------------- stream state
@@ -322,12 +409,13 @@ const st = {
   mode: 'idle', device: null, ctrl: null, userDisconnect: false, retries: 0,
   chToZ: DEFAULT_CH2P.map(p => ZI[p]), devName: '', devRate: 0,
   nextFrame: null, lost: 0, truncated: false, wraps: 0, lastT0: null,
-  vbat: null, acc: new Float64Array(16), accN: 0, cur: new Float32Array(16), hasData: false,
+  vbat: null, vbatRaw: null, vbatT: 0, acc: new Float64Array(16), accN: 0, cur: new Float32Array(16), hasData: false,
   m: null, scale: 0.3, trail: [], cnt: 0, hz: 0, hzT: 0,
-  tare: null, rec: null, recLast: null, demoTimer: null, wake: null,
+  tare: null, rec: null, recLast: null, demoTimer: null, wake: null, cal: null,
 };
 
 function resetStream() {
+  st.vbat = null; st.vbatRaw = null;
   st.nextFrame = null; st.lost = 0; st.truncated = false; st.wraps = 0; st.lastT0 = null;
   st.acc.fill(0); st.accN = 0; st.cnt = 0; st.hz = 0; st.hzT = performance.now(); st.trail = [];
 }
@@ -350,7 +438,11 @@ function decode(dv) {
     else if (first < st.nextFrame) { st.lost = 0; }          // board restarted its counter
   }
   st.nextFrame = first + n;
-  st.vbat = vb;
+  // The board measures every second; smooth over ~15 s so the % doesn't jump with BLE and sensor current.
+  const nowMs = performance.now();
+  if (!vb || !st.vbat) st.vbat = vb;
+  else st.vbat += (vb - st.vbat) * (1 - Math.exp(-(nowMs - st.vbatT) / 15000));
+  st.vbatT = nowMs; st.vbatRaw = vb;
   for (let k = 0; k < Math.min(n, fit); k++) {
     const o = HDR + FRAME * k, mv = new Uint16Array(16);
     for (let c = 0, b = o; c < 16; c += 2, b += 3) {
@@ -368,7 +460,7 @@ function onFrame(mv, t, idx) {
   if (st.tare) { for (let z = 0; z < 16; z++) st.tare.sum[z] += mv[z]; st.tare.n++; }
   if (st.rec) {
     if (st.rec.t0 === null) st.rec.t0 = t;
-    st.rec.t.push(t - st.rec.t0); st.rec.idx.push(idx); st.rec.mv.push(mv);
+    st.rec.t.push(t - st.rec.t0); st.rec.idx.push(idx); st.rec.mv.push(mv); st.rec.vb.push(st.vbatRaw);
   }
 }
 
@@ -605,6 +697,16 @@ function draw(now) {
     }
   });
 
+  // calibration target: pulsing ring
+  if (st.cal && st.cal.kind === 'zone' && st.cal.i < st.cal.order.length) {
+    const [X, Y] = px(...G.pos[ZI[st.cal.order[st.cal.i]]]);
+    const r = 14 + 3 * Math.sin(now / 180);
+    ctx.beginPath(); ctx.arc(X, Y, r, 0, 7);
+    ctx.lineWidth = 3; ctx.strokeStyle = st.cal.phase === 'lift' ? '#3ecf8e' : '#f5b642'; ctx.stroke();
+    ctx.font = 'bold 11px -apple-system,system-ui,sans-serif'; ctx.fillStyle = '#fff';
+    ctx.fillText('P' + st.cal.order[st.cal.i], X, Y);
+  }
+
   // centre of pressure + trail
   const tr = st.trail;
   while (tr.length && now - tr[0][2] > TRAIL_MS) tr.shift();
@@ -658,14 +760,24 @@ function buildZoneGrid() {
   }).join('');
 }
 
-function battText(mv) {
-  if (!mv) return 'USB / no cell';
+function battPct(mv) {
   const tbl = [[3400, 0], [3600, 8], [3700, 25], [3750, 40], [3800, 52], [3850, 63], [3900, 72], [4000, 85], [4100, 94], [4200, 100]];
   let pct = mv <= tbl[0][0] ? 0 : 100;
   for (let i = 1; i < tbl.length; i++) if (mv < tbl[i][0]) {
     const [a, pa] = tbl[i - 1], [b, pb] = tbl[i]; pct = pa + (pb - pa) * (mv - a) / (b - a); break;
   }
-  return `🔋 ${Math.round(pct)}% · ${(mv / 1000).toFixed(2)} V`;
+  return pct;
+}
+
+function syncBatt(streaming) {
+  const el = $('batt'), mv = st.vbat;
+  const show = streaming && st.mode === 'live' && mv !== null;
+  const pct = show && mv ? Math.round(battPct(mv)) : null;
+  el.textContent = !show ? '' : !mv ? 'USB / no cell' : `🔋 ${pct}% · ${(mv / 1000).toFixed(2)} V`;
+  el.classList.toggle('low', pct !== null && pct <= 20 && pct > 5);
+  el.classList.toggle('crit', pct !== null && pct <= 5);
+  el.title = pct === null ? '' : 'Estimated from the cell voltage while streaming (reads a little low under load, '
+    + 'and near 100% while charging on USB). The board sleeps at 3.40 V = 0%.';
 }
 
 const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -673,7 +785,8 @@ const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 function updateDom(now) {
   const m = st.m, streaming = st.mode === 'live' || st.mode === 'demo';
   if (!streaming || !st.hasData) $('loadState').textContent = streaming ? 'Waiting for data' : 'Connect, or try Demo';
-  else $('loadState').textContent = m.loaded ? 'Share of load' : 'No load';
+  else $('loadState').textContent = !m.loaded ? 'No load'
+    : m.kg !== null ? `Share of load · ${m.kg.toFixed(1)} kg` : 'Share of load';
   REGIONS.forEach((_, i) => {
     const v = m && m.loaded ? m.reg[i] : null;
     $('r' + i).textContent = v === null ? '–' : Math.round(v) + '%';
@@ -692,7 +805,7 @@ function updateDom(now) {
   }
   if (st.rec) parts.push(`rec ${st.rec.t.length} frames`);
   $('stats').textContent = parts.join(' · ');
-  $('batt').textContent = streaming && st.vbat !== null ? battText(st.vbat) : '';
+  syncBatt(streaming);
 
   if (st.rec) $('btnRec').textContent = '■ Stop ' + fmtTime((now - st.rec.start) / 1000);
 
@@ -720,6 +833,7 @@ function tick(now) {
   const pn = performance.now();
   if (pn - st.hzT > 1000) { st.hz = st.cnt * 1000 / (pn - st.hzT); st.cnt = 0; st.hzT = pn; }
   if (st.tare && now > st.tare.until) finishZero();
+  if (st.cal) calTick(now);
   draw(now);
   if (now - lastDom > 66) { updateDom(now); lastDom = now; }
 }
@@ -737,13 +851,185 @@ function finishZero() {
   toast('Zeroed');
 }
 
+// ---------------------------------------------------------------- calibration wizard
+const CAL_ON = 0.02;        // raw load that counts as "weight placed" (about 65 mV)
+const CAL_HOLD_S = 3;       // reading = mean over the last second of a 3 s hold
+const CAL_STEADY = 0.10;    // max (max-min)/mean in that second
+const CAL_ORDER = GRID.flat();                     // toe to heel, as on the insole
+const BW_READY_S = 3, BW_HOLD_S = 3;
+
+function calNeedsLive() {
+  if (st.mode !== 'live') { toast('Connect the board first'); return false; }
+  if (!S.tare) { toast('Tap Zero first, with nothing on the insole'); return false; }
+  return true;
+}
+
+function startCalZones() {
+  if (!calNeedsLive()) return;
+  const kg = parseFloat($('calKg').value);
+  if (!(kg > 0)) { toast('Enter the weight in kg'); return; }
+  st.cal = { kind: 'zone', kg, order: CAL_ORDER, i: 0, phase: 'place', onset: 0, buf: [], clearAt: 0, got: 0 };
+  calShow(true);
+}
+
+function startCalBw() {
+  if (!calNeedsLive()) return;
+  const kg = parseFloat($('bwKg').value);
+  if (!(kg >= 10)) { toast('Enter the body weight in kg'); return; }
+  st.cal = { kind: 'bw', kg, start: performance.now(), tot: [], raw: [] };
+  calShow(true);
+}
+
+function calShow(on) {
+  $('calRun').classList.toggle('hidden', !on);
+  $('btnCalBack').classList.toggle('hidden', !on || st.cal.kind !== 'zone');
+  $('btnCalSkip').classList.toggle('hidden', !on || st.cal.kind !== 'zone');
+  $('btnCalStop').textContent = on && st.cal.kind === 'zone' ? 'Finish' : 'Cancel';
+  if (on) $('calRun').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+
+function calMsg(big, sub) { $('calMsg').textContent = big; $('calSub').textContent = sub || ''; }
+
+function addCalPoint(q) {
+  S.cal = S.cal || { rev: 0, points: [], bw: null };
+  S.cal.points = S.cal.points.filter(o => !(o.p === q.p && Math.abs(o.kg - q.kg) < 0.01));
+  S.cal.points.push(q);
+  S.cal.rev++;
+  save(); fitCal(); syncCalUi();
+}
+
+function calTick(now) {
+  const c = st.cal, m = st.m;
+  if (st.mode !== 'live') { endCal('Calibration stopped: board disconnected'); return; }
+  if (!m) return;
+  if (c.kind === 'bw') return bwTick(now, c, m);
+
+  if (c.i >= c.order.length) { endCal(); return; }
+  const p = c.order[c.i], z = ZI[p], r = m.raw;
+  let top = 0;
+  for (let k = 1; k < 16; k++) if (r[k] > r[top]) top = k;
+  const step = `Zone ${c.i + 1} of ${c.order.length} · ${c.kg} kg · ${c.got} taken`;
+
+  if (c.phase === 'lift') {
+    if (m.rawTotal < MIN_TOTAL) {
+      if (!c.clearAt) c.clearAt = now;
+      if (now - c.clearAt > 500) { c.i++; c.phase = 'place'; c.onset = 0; c.buf = []; c.clearAt = 0; }
+    } else c.clearAt = 0;
+    calMsg(`✓ P${c.last.p} taken. Lift the weight off.`, `${step} · reading ${c.last.l.toFixed(3)}`);
+    return;
+  }
+
+  if (!(r[z] > CAL_ON && top === z)) {
+    c.onset = 0; c.buf = [];
+    const wrong = m.rawTotal >= MIN_TOTAL && top !== z && r[top] > CAL_ON;
+    calMsg(wrong ? `That's P${ZONES[top]}. Move the weight to P${p}.` : `Place ${c.kg} kg on P${p}`, step);
+    return;
+  }
+  if (!c.onset) { c.onset = now; c.buf = []; }
+  const el = (now - c.onset) / 1000;
+  let nb = 0;
+  for (let k = 0; k < 16; k++) if (k !== z) nb = Math.max(nb, r[k]);
+  c.buf.push([el, r[z], nb]);
+  if (el < CAL_HOLD_S) { calMsg(`Hold still… ${Math.ceil(CAL_HOLD_S - el)}`, `${step} · P${p} ${r[z].toFixed(3)}`); return; }
+
+  const w = c.buf.filter(([t]) => t >= CAL_HOLD_S - 1);
+  const v = w.map(s => s[1]), mean = v.reduce((a, b) => a + b, 0) / v.length;
+  const spread = (Math.max(...v) - Math.min(...v)) / mean;
+  if (spread > CAL_STEADY) { c.onset = now; c.buf = []; calMsg('Not steady: keep it still', step); return; }
+  const nbMean = w.reduce((a, s) => a + s[2], 0) / w.length;
+  addCalPoint({ p, kg: c.kg, l: +mean.toFixed(5), spread: +spread.toFixed(3), nb: +(nbMean / mean).toFixed(3) });
+  c.got++; c.last = { p, l: mean }; c.phase = 'lift'; c.clearAt = 0;
+  if (navigator.vibrate) navigator.vibrate(80);
+}
+
+function bwTick(now, c, m) {
+  const el = (now - c.start) / 1000;
+  const side = S.side === 'L' ? 'left' : 'right';
+  if (el < BW_READY_S) {
+    calMsg(`Stand on the ${side} foot only… ${Math.ceil(BW_READY_S - el)}`, `Body weight ${c.kg} kg`);
+    return;
+  }
+  if (el < BW_READY_S + BW_HOLD_S) {
+    if (m.loaded) { c.tot.push(m.total); c.raw.push(m.rawTotal); }
+    calMsg(`Hold still on the ${side} foot… ${Math.ceil(BW_READY_S + BW_HOLD_S - el)}`, `${c.tot.length} readings`);
+    return;
+  }
+  if (c.tot.length < 20) { endCal('No load seen. Try again, standing on this foot only.'); return; }
+  const mean = c.tot.reduce((a, b) => a + b, 0) / c.tot.length;
+  const spread = (Math.max(...c.tot) - Math.min(...c.tot)) / mean;
+  S.cal = S.cal || { rev: 0, points: [], bw: null };
+  S.cal.bw = { kg: c.kg, scale: c.kg / mean, rev: S.cal.rev, basis: CF ? 'zones' : 'raw',
+    spread: +spread.toFixed(3), date: new Date().toISOString() };
+  save(); syncCalUi();
+  endCal(`Body weight set${spread > 0.3 ? ' (you moved a lot: consider repeating)' : ''}`);
+}
+
+function calBack() {
+  // in "lift": redo the zone just taken; otherwise go back one zone and redo it
+  const c = st.cal; if (!c || c.kind !== 'zone') return;
+  if (c.phase !== 'lift' && c.i > 0) c.i--;
+  const p = c.order[c.i];
+  if (S.cal) {
+    const before = S.cal.points.length;
+    S.cal.points = S.cal.points.filter(o => !(o.p === p && Math.abs(o.kg - c.kg) < 0.01));
+    if (S.cal.points.length !== before) { c.got = Math.max(0, c.got - 1); S.cal.rev++; save(); fitCal(); syncCalUi(); }
+  }
+  c.phase = 'place'; c.onset = 0; c.buf = []; c.clearAt = 0;
+}
+
+function calSkip() {
+  const c = st.cal; if (!c || c.kind !== 'zone') return;
+  c.i++; c.phase = 'place'; c.onset = 0; c.buf = []; c.clearAt = 0;
+}
+
+function endCal(msg) {
+  const c = st.cal; st.cal = null;
+  calShow(false);
+  st.scale = 0.3;
+  if (msg) toast(msg);
+  else if (c && c.kind === 'zone') toast(`Zone gains: ${c.got} zones taken at ${c.kg} kg`);
+  syncCalUi();
+  syncButtons();
+}
+
+function clearCal() {
+  if (!S.cal) return;
+  if (!confirm('Remove all zone gains and the body-weight scale?')) return;
+  S.cal = null; save(); fitCal(); syncCalUi(); st.scale = 0.3;
+  toast('Calibration cleared');
+}
+
+function syncCalUi() {
+  const pts = (S.cal && S.cal.points) || [];
+  if (!CF) $('calZoneInfo').textContent = 'Not calibrated';
+  else {
+    const gains = CF.c.filter(v => v > 0).map(v => v / CF.cMean * 100);
+    $('calZoneInfo').textContent = `${CF.nz}/16 zones · weights ${CF.weights.join(', ')} kg · ` +
+      (CF.multi ? `exponent n = ${CF.n.toFixed(2)}` : 'one weight, n = 1 assumed') +
+      ` · gains ${Math.round(Math.min(...gains))}–${Math.round(Math.max(...gains))} %`;
+  }
+  $('calGrid').innerHTML = !pts.length ? '' : GRID.map(row => {
+    const ids = S.mirror ? [...row].reverse() : row;
+    return `<div class="zrow">${ids.map(p => {
+      const z = ZI[p], c = CF && CF.c[z], n = pts.filter(q => q.p === p).length;
+      const warn = pts.some(q => q.p === p && q.nb > 0.15) ? ' ⚠' : '';
+      return `<div class="zc${c ? '' : ' none'}"><span>P${p}</span><b>${c ? Math.round(c / CF.cMean * 100) + '%' : '–'}${warn}</b>` +
+        `<i style="width:${Math.min(100, n * 34)}%"></i></div>`;
+    }).join('')}</div>`;
+  }).join('');
+  const bw = S.cal && S.cal.bw;
+  $('calBwInfo').textContent = !bw ? 'Not set'
+    : !bwValid() ? `Out of date: zone gains changed since. Capture again.`
+    : `${bw.kg} kg on one foot · ${bw.basis === 'zones' ? 'gain-matched' : 'without zone gains'}`;
+}
+
 function toggleRec() {
   if (st.rec) {
     st.recLast = Object.assign(st.rec, { end: Date.now() }); st.rec = null;
     $('btnRec').textContent = '● Record';
     toast(`Recorded ${st.recLast.t.length} frames (${fmtTime(st.recLast.t[st.recLast.t.length - 1] || 0)})`);
   } else {
-    st.rec = { start: performance.now(), date: new Date(), t0: null, t: [], idx: [], mv: [],
+    st.rec = { start: performance.now(), date: new Date(), t0: null, t: [], idx: [], mv: [], vb: [],
       device: st.mode === 'demo' ? 'Demo' : st.devName, rate: S.rate };
   }
   $('btnRec').classList.toggle('on', !!st.rec);
@@ -764,18 +1050,34 @@ function buildCsv(r) {
     `# zone,${P.join(',')}`,
     `# zone_x,${G.pos.map(p => f3(p[0])).join(',')}`,
     `# zone_y,${G.pos.map(p => f3(p[1])).join(',')}`,
-    '# load = g(mV) - g(zero_mV + 25) with g(v) = v / (3300 - v), clamped at 0. Relative and uncalibrated.',
-    '# cop_x/cop_y: 0..1 in the foot box (y = 0 at the toe). Empty when unloaded.',
-    ['t_s', 'frame', ...P.map(p => p + '_mV'), ...P.map(p => p + '_load'), 'total_load', 'cop_x', 'cop_y',
-      ...REGIONS.map(([n]) => n.toLowerCase() + '_pct'), 'inside_pct'].join(','),
+    '# load = g(mV) - g(zero_mV + 25) with g(v) = v / (3300 - v), clamped at 0. Relative, not gain-matched.',
   ];
+  const cal = !!CF, kgOn = bwValid();
+  if (cal) head.push(
+    `# cal_exponent_n,${CF.n.toFixed(4)}`,
+    `# cal_c,${CF.c.map(v => v ? v.toExponential(5) : '').join(',')}`,
+    `# cal_weights_kg,${CF.weights.join(' ')}`,
+    '# force = (load / c)^(1/n) in kg on the calibration puck; zones without c use the mean c.',
+    `# cal_points_json,${JSON.stringify(S.cal.points)}`);
+  if (kgOn) head.push(`# bw_kg,${S.cal.bw.kg}`, `# bw_scale,${S.cal.bw.scale.toExponential(5)}`,
+    '# total_kg = sum(force) * bw_scale (sum(load) * bw_scale without zone gains). Approximate.');
+  head.push(
+    '# cop and percentages use force when zone gains exist, else load.',
+    '# cop_x/cop_y: 0..1 in the foot box (y = 0 at the toe). Empty when unloaded.',
+    '# vbat_mV: cell voltage the board sent with that frame (updated once a second). Empty = USB / no cell.',
+    ['t_s', 'frame', ...P.map(p => p + '_mV'), ...P.map(p => p + '_load'), 'total_load',
+      ...(cal ? [...P.map(p => p + '_force'), 'total_force'] : []), ...(kgOn ? ['total_kg'] : []),
+      'cop_x', 'cop_y', ...REGIONS.map(([n]) => n.toLowerCase() + '_pct'), 'inside_pct', 'vbat_mV'].join(','));
   const lines = [head.join('\n') + '\n'];
   for (let i = 0; i < r.t.length; i++) {
     const mv = r.mv[i], m = metrics(mv);
     const tail = m.loaded
       ? [f3(m.cx), f3(m.cy), ...m.reg.map(v => v.toFixed(1)), m.medial.toFixed(1)]
       : ['', '', '', '', '', '', ''];
-    lines.push([r.t[i].toFixed(4), r.idx[i], ...mv, ...Array.from(m.loads, f3), f3(m.total), ...tail].join(',') + '\n');
+    const calCols = cal ? [...Array.from(m.loads, f3), f3(m.total)] : [];
+    const kgCols = kgOn ? [m.kg === null ? '' : m.kg.toFixed(2)] : [];
+    lines.push([r.t[i].toFixed(4), r.idx[i], ...mv, ...Array.from(m.raw, f3), f3(m.rawTotal),
+      ...calCols, ...kgCols, ...tail, r.vb && r.vb[i] ? r.vb[i] : ''].join(',') + '\n');
   }
   return new Blob(lines, { type: 'text/csv' });
 }
@@ -812,6 +1114,8 @@ function syncButtons() {
   $('btnRec').disabled = !streaming && !st.rec;
   $('btnExport').disabled = !st.recLast || !!st.rec;
   $('btnSleep').disabled = !live;
+  $('btnCalZones').disabled = !live || !!st.cal;
+  $('btnCalBw').disabled = !live || !!st.cal;
   if (st.mode === 'idle' && st.rec) toggleRec();   // keep recording through auto-reconnects
 }
 
@@ -822,6 +1126,7 @@ function syncSettingsUi() {
   $('optRate').value = String(S.rate);
   $('zeroInfo').textContent = S.tare ? 'Set (' + Math.round(S.tare.reduce((a, b) => a + b, 0) / 16) + ' mV mean)' : 'None';
   buildZoneGrid();
+  syncCalUi();
 }
 
 let toastTimer = 0;
@@ -846,7 +1151,21 @@ $('optRate').onchange = e => { S.rate = +e.target.value; save(); sendCtrl('rate 
 $('btnClearZero').onclick = () => { S.tare = null; save(); syncSettingsUi(); toast('Zero cleared'); };
 $('btnSleep').onclick = () => { if (confirm('Put the board to sleep? Press its reset button to wake it.')) { st.userDisconnect = true; sendCtrl('sleep'); } };
 
+$('btnCalZones').onclick = () => { startCalZones(); syncButtons(); };
+$('btnCalBw').onclick = () => { if (S.cal && S.cal.bw && bwValid() && !confirm('Replace the body-weight scale?')) return; startCalBw(); syncButtons(); };
+$('btnCalBack').onclick = calBack;
+$('btnCalSkip').onclick = calSkip;
+$('btnCalStop').onclick = () => { endCal(st.cal && st.cal.kind === 'bw' ? 'Cancelled' : undefined); syncButtons(); };
+$('btnCalClear').onclick = clearCal;
+['calKg', 'bwKg'].forEach(id => {
+  const k = 'insole.' + id;
+  let v = null; try { v = localStorage.getItem(k); } catch (x) { /* storage blocked */ }
+  if (v) $(id).value = v;
+  $(id).onchange = e => { try { localStorage.setItem(k, e.target.value); } catch (x) {} };
+});
+
 if (!navigator.bluetooth) $('noBt').classList.remove('hidden');
+fitCal();
 buildGeometry();
 syncSettingsUi();
 syncButtons();
