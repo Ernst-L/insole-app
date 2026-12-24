@@ -20,8 +20,16 @@ Web Bluetooth only works on an **https** page (or `http://localhost`).
    Until then the app shows "Not zeroed". If zones read above 300 mV or move while zeroing, it asks before
    using them (a laced boot can press zones legitimately).
 3. Watch the heatmap, the centre of pressure (white dot and trail), the toe/forefoot/midfoot/heel shares and the inside/outside edge split.
-4. **Record**, then **Stop**, then **Export** to share or save a CSV (raw mV per frame plus derived columns,
-   and the cell voltage in `vbat_mV`).
+4. **Record**, then **Stop**. **Export** opens the **Recordings** list: pick **Full CSV** (raw mV, derived
+   columns and `vbat_mV`) or **Raw CSV** (mV and `vbat_mV` only, about 40 % of the size), wait for it to be
+   prepared, then tap **Save** to share or download it.
+
+Recordings are saved in the browser while they run (every 5 s), so a reload, crash or closed tab keeps
+everything up to the last few seconds; such a recording is marked "interrupted" and still exports. Memory
+use stays small however long the recording is: 30 min at 200 Hz takes about 17 MB of browser storage and
+gives a 25 MB raw or 65 MB full CSV. The browser may clear its storage, so export what you want to keep, and
+use **Delete** to free space. If the browser refuses to store data, the app says so and keeps the
+recording in memory until the page closes.
 
 The battery estimate sits at the top right while streaming: a percentage from the cell voltage, smoothed over
 about 15 s. It turns amber at 20 % and red at 5 %; the board sleeps at 3.40 V (0 %). It reads a few percent
@@ -51,7 +59,9 @@ too. A recording copies these when it starts, and the CSV is computed from that 
 recalibrating before **Export** does not change it. Zero and calibration are disabled while recording.
 
 Settings: foot side, mirror the zone layout, zone labels, drag zones to new positions ("Edit layout"; the
-zone you press gets a ring), scan rate, sleep the board.
+zone you press gets a ring), scan rate, standby. In standby (firmware 1.1) the board wakes when you stand on the heel for about a
+second or press its BOOT button; it also goes into standby by itself after 5 min with no connection, or
+when BOOT is held for 2 s.
 
 ## Zone layout
 

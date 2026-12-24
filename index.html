@@ -85,6 +85,14 @@ input[type=number]{font:inherit;color:var(--text);background:var(--panel2);borde
 .calrun .btns{margin-top:10px}
 .kgin{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
 .zc.none{opacity:.5}
+.muted{color:var(--muted);font-weight:400}
+.recrow{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.recrow:last-child{border-bottom:0}
+.recrow small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.recrow .btns{margin-top:8px}
+.recrow .btns button{padding:7px 12px;font-size:14px}
+.recrow .prep{margin-top:8px}
+.recrow .prep button{width:100%}
 .about{font-size:13px;color:var(--muted)}
 .about p{margin:6px 0}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
@@ -151,6 +159,14 @@ input[type=number]{font:inherit;color:var(--text);background:var(--panel2);borde
   </div>
 </div>
 
+<div class="card" style="margin-bottom:10px">
+  <details id="recBox">
+    <summary>Recordings <span id="recCount" class="muted"></span></summary>
+    <p class="about" id="recStore"></p>
+    <div id="recList"></div>
+  </details>
+</div>
+
 <div class="card">
   <details id="zonesBox">
     <summary>Zones (live mV)</summary>
@@ -172,7 +188,7 @@ input[type=number]{font:inherit;color:var(--text);background:var(--panel2);borde
     <div class="set"><div>Scan rate</div>
       <select id="optRate"><option>50</option><option>100</option><option>200</option><option>300</option></select></div>
     <div class="set"><div>Zero offsets<small id="zeroInfo">None</small></div><button id="btnClearZero">Clear</button></div>
-    <div class="set"><div>Board<small>Turn the board off until reset</small></div><button id="btnSleep" disabled>Sleep</button></div>
+    <div class="set"><div>Board<small>Standby: stand on the heel or press BOOT to wake</small></div><button id="btnSleep" disabled>Sleep</button></div>
   </details>
 </div>
 
@@ -221,7 +237,7 @@ input[type=number]{font:inherit;color:var(--text);background:var(--panel2);borde
   </details>
 </div>
 
-<div class="ver">app v1.5</div>
+<div class="ver">app v1.6</div>
 </div>
 <div id="toast"></div>
 
@@ -446,7 +462,7 @@ const st = {
   nextFrame: null, lost: 0, truncated: false, wraps: 0, lastT0: null,
   vbat: null, vbatRaw: null, vbatT: 0, acc: new Float64Array(16), accN: 0, cur: new Float32Array(16), hasData: false,
   m: null, scale: 0.3, trail: [], cnt: 0, hz: 0, hzT: 0,
-  tare: null, rec: null, recLast: null, demoTimer: null, wake: null, cal: null,
+  tare: null, rec: null, demoTimer: null, wake: null, cal: null,
 };
 
 function resetStream() {
@@ -501,10 +517,7 @@ function onFrame(mv, t, idx) {
     }
     t.n++;
   }
-  if (st.rec) {
-    if (st.rec.t0 === null) st.rec.t0 = t;
-    st.rec.t.push(t - st.rec.t0); st.rec.idx.push(idx); st.rec.mv.push(mv); st.rec.vb.push(st.vbatRaw);
-  }
+  if (st.rec) recAdd(st.rec, mv, t, idx);
 }
 
 // ---------------------------------------------------------------- Bluetooth
@@ -850,7 +863,8 @@ function updateDom(now) {
     parts.push(`${Math.round(st.hz)} Hz`, `${st.lost} lost`);
     if (st.truncated) parts.push('⚠ packets cut short (MTU)');
   }
-  if (st.rec) parts.push(`rec ${st.rec.t.length} frames`);
+  if (st.rec) parts.push(`rec ${st.rec.meta.frames.toLocaleString()} frames` +
+    (localRecs[st.rec.meta.id] ? ' · ⚠ not saved: export before closing' : ' · saving'));
   $('stats').textContent = parts.join(' · ');
   syncBatt(streaming);
 
@@ -881,6 +895,7 @@ function tick(now) {
   if (pn - st.hzT > 1000) { st.hz = st.cnt * 1000 / (pn - st.hzT); st.cnt = 0; st.hzT = pn; }
   if (st.tare && now > st.tare.until) finishZero();
   if (st.cal) calTick(now);
+  if (st.rec && pn - st.rec.lastSave > FLUSH_MS) flushRec();
   draw(now);
   if (now - lastDom > 66) { updateDom(now); lastDom = now; }
 }
@@ -1090,38 +1105,159 @@ function syncCalUi() {
     : `${bw.kg} kg on one foot · ${bw.basis === 'zones' ? 'gain-matched' : 'without zone gains'}`;
 }
 
+// ---------------------------------------------------------------- recordings
+// Frames go into compact chunks (typed arrays, CHUNK frames each) that are written to IndexedDB while
+// the recording runs: memory stays small however long it gets, and a reload or crash keeps what was
+// saved (at most FLUSH_MS is lost). If the browser won't store anything, the chunks stay in memory
+// (localRecs) and the app says so. Export reads the chunks back one at a time.
+const CHUNK = 1000;                 // 5 s at 200 Hz, about 46 kB
+const FLUSH_MS = 5000;              // the unfinished chunk is saved this often too
+
+const idb = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise((res, rej) => {
+    if (!window.indexedDB) { rej(new Error('IndexedDB not available')); return; }
+    const r = indexedDB.open('insole', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('recs', { keyPath: 'id' }); r.result.createObjectStore('chunks'); };
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+    r.onblocked = () => rej(new Error('IndexedDB blocked'));
+  }).catch(e => { dbp = null; throw e; }));
+  const req = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+  const store = async (name, mode) => (await open()).transaction(name, mode).objectStore(name);
+  const key = (id, seq) => `${id}:${String(seq).padStart(6, '0')}`;
+  const range = id => IDBKeyRange.bound(id + ':', id + ':\uffff');
+  return {
+    putRec: async m => req((await store('recs', 'readwrite')).put(m)),
+    recs: async () => req((await store('recs', 'readonly')).getAll()),
+    putChunk: async (id, seq, c) => req((await store('chunks', 'readwrite')).put(c, key(id, seq))),
+    getChunk: async (id, seq) => req((await store('chunks', 'readonly')).get(key(id, seq))),
+    chunkCount: async id => (await req((await store('chunks', 'readonly')).getAllKeys(range(id)))).length,
+    del: async id => {
+      const t = (await open()).transaction(['recs', 'chunks'], 'readwrite');
+      t.objectStore('recs').delete(id);
+      t.objectStore('chunks').delete(range(id));
+      return new Promise((res, rej) => { t.oncomplete = res; t.onerror = t.onabort = () => rej(t.error); });
+    },
+  };
+})();
+
+const localRecs = {};               // id -> { meta, chunks: [] } for recordings the browser would not store
+const prepared = {};                // id -> { blob, name } once an export is built, or { pct } while building
+
+const newChunk = () => ({ n: 0, t: new Float64Array(CHUNK), idx: new Uint32Array(CHUNK),
+  vb: new Uint16Array(CHUNK), mv: new Uint16Array(CHUNK * 16) });
+const packChunk = c => ({ n: c.n, t: c.t.slice(0, c.n), idx: c.idx.slice(0, c.n),
+  vb: c.vb.slice(0, c.n), mv: c.mv.slice(0, c.n * 16) });
+
+function toMemory(meta, err) {
+  if (localRecs[meta.id]) return;
+  localRecs[meta.id] = { meta, chunks: [] };
+  toast('This browser is not saving the recording: keep the page open and export it when done');
+  console.warn('recording kept in memory:', err);
+}
+
+function recAdd(rec, mv, t, idx) {
+  if (rec.t0 === null) rec.t0 = t;
+  const c = rec.chunk, i = c.n;
+  c.t[i] = t - rec.t0; c.idx[i] = idx; c.vb[i] = st.vbatRaw || 0; c.mv.set(mv, i * 16);
+  c.n++; rec.meta.frames++;
+  if (c.n === CHUNK) recSave(rec, true);
+}
+
+// Writes the current chunk (full: and starts the next one), then the recording's details.
+// Writes are queued on rec.q so they land in order.
+function recSave(rec, full) {
+  const c = rec.chunk, seq = rec.seq, m = rec.meta;
+  let data = null;
+  if (c.n) { data = packChunk(c); m.chunks = seq + 1; m.duration = data.t[data.n - 1]; }
+  if (full) { rec.seq++; rec.chunk = newChunk(); }
+  m.saved = new Date().toISOString();
+  rec.lastSave = performance.now();
+  const meta = JSON.parse(JSON.stringify(m));
+  rec.q = rec.q.then(async () => {
+    if (!localRecs[m.id]) {
+      try { if (data) await idb.putChunk(m.id, seq, data); await idb.putRec(meta); return; }
+      catch (e) { toMemory(m, e); }
+    }
+    if (data) localRecs[m.id].chunks[seq] = data;
+  });
+  return rec.q;
+}
+
+function startRec() {
+  const meta = { v: 1, id: 'rec-' + Date.now(), date: new Date().toISOString(),
+    device: st.mode === 'demo' ? 'Demo' : st.devName, rate: S.rate, snap: snapCtx(),
+    frames: 0, chunks: 0, duration: 0, done: false };
+  const rec = { meta, chunk: newChunk(), seq: 0, t0: null, start: performance.now(), lastSave: performance.now() };
+  rec.q = idb.putRec(JSON.parse(JSON.stringify(meta))).catch(e => toMemory(meta, e));
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  st.rec = rec;
+}
+
+async function stopRec() {
+  const rec = st.rec; st.rec = null;
+  rec.meta.done = true;
+  recSave(rec, false);
+  syncButtons();
+  await rec.q;
+  toast(`Saved ${fmtTime(rec.meta.duration || 0)} (${rec.meta.frames.toLocaleString()} frames)`);
+  refreshRecList();
+}
+
 function toggleRec() {
-  if (st.rec) {
-    st.recLast = Object.assign(st.rec, { end: Date.now() }); st.rec = null;
-    $('btnRec').textContent = '● Record';
-    toast(`Recorded ${st.recLast.t.length} frames (${fmtTime(st.recLast.t[st.recLast.t.length - 1] || 0)})`);
-  } else {
-    st.rec = { start: performance.now(), date: new Date(), t0: null, t: [], idx: [], mv: [], vb: [],
-      device: st.mode === 'demo' ? 'Demo' : st.devName, rate: S.rate, snap: snapCtx() };
-  }
+  if (st.rec) stopRec(); else startRec();
   $('btnRec').classList.toggle('on', !!st.rec);
+  if (!st.rec) $('btnRec').textContent = '● Record';
   syncButtons();
 }
 
-function buildCsv(r) {
-  const k = r.snap, cf = k.cf;      // settings from when the recording started
+// save the unfinished chunk when the page is hidden or closed
+const flushRec = () => { if (st.rec && st.rec.chunk.n) recSave(st.rec, false); };
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') flushRec(); });
+window.addEventListener('pagehide', flushRec);
+window.addEventListener('beforeunload', e => { if (st.rec) { flushRec(); e.preventDefault(); e.returnValue = ''; } });
+
+async function readChunk(id, seq) {
+  const l = localRecs[id];
+  if (l && l.chunks[seq]) return l.chunks[seq];
+  try { return await idb.getChunk(id, seq); } catch (e) { return undefined; }
+}
+
+async function listRecs() {
+  let recs = [];
+  try { recs = await idb.recs(); } catch (e) { /* not available */ }
+  Object.values(localRecs).forEach(l => {
+    const i = recs.findIndex(r => r.id === l.meta.id);
+    if (i >= 0) recs[i] = l.meta; else recs.push(l.meta);
+  });
+  return recs.sort((a, b) => b.id.localeCompare(a.id));
+}
+
+function csvHeader(meta, full, lost, missing) {
+  const k = meta.snap, cf = k.cf;
   const P = ZONES.map(p => 'P' + p);
   const f3 = v => v.toFixed(3);
   const head = [
     '# FS-INS-16Z insole recording',
-    `# date,${r.date.toISOString()}`,
-    `# device,${r.device}`,
+    `# date,${meta.date}`,
+    `# device,${meta.device}`,
     `# side,${k.side}`,
     `# settings_profile,${k.profile}`,
+    `# status,${meta.done ? 'complete' : 'interrupted (the page closed while recording; saved up to the last chunk)'}`,
+    `# export,${full ? 'full' : 'raw: mV only; derived values can be recomputed from the lines below'}`,
     '# derived columns use the zero, calibration and layout in effect when the recording started',
-    `# rate_hz,${r.rate}`,
-    `# frames_lost,${r.idx.reduce((n, v, i) => n + (i && v > r.idx[i - 1] + 1 ? v - r.idx[i - 1] - 1 : 0), 0)}`,
+    `# rate_hz,${meta.rate}`,
+    `# frames,${meta.frames}`,
+    `# frames_lost,${lost}`,
+  ];
+  if (missing) head.push(`# missing_chunks,${missing} (about ${missing * CHUNK} frames could not be read back)`);
+  head.push(
     `# zero_mV,${(k.tare || ZONES.map(() => 0)).join(',')}`,
     `# zone,${P.join(',')}`,
     `# zone_x,${k.pos.map(p => f3(p[0])).join(',')}`,
     `# zone_y,${k.pos.map(p => f3(p[1])).join(',')}`,
-    '# load = g(mV) - g(zero_mV + 25) with g(v) = v / (3300 - v), clamped at 0. Relative, not gain-matched.',
-  ];
+    '# load = g(mV) - g(zero_mV + 25) with g(v) = v / (3300 - v), clamped at 0. Relative, not gain-matched.');
   const cal = !!cf, kgOn = k.bwScale !== null;
   if (cal) head.push(
     `# cal_exponent_n,${cf.n.toFixed(4)}`,
@@ -1131,32 +1267,57 @@ function buildCsv(r) {
     `# cal_points_json,${JSON.stringify(k.points)}`);
   if (kgOn) head.push(`# bw_kg,${k.bw.kg}`, `# bw_scale,${k.bwScale.toExponential(5)}`,
     '# total_kg = sum(force) * bw_scale (sum(load) * bw_scale without zone gains). Approximate.');
-  head.push(
+  if (full) head.push(
     '# cop and percentages use force when zone gains exist, else load.',
-    '# cop_x/cop_y: 0..1 in the foot box (y = 0 at the toe). Empty when unloaded.',
-    '# vbat_mV: cell voltage the board sent with that frame (updated once a second). Empty = USB / no cell.',
-    ['t_s', 'frame', ...P.map(p => p + '_mV'), ...P.map(p => p + '_load'), 'total_load',
+    '# cop_x/cop_y: 0..1 in the foot box (y = 0 at the toe). Empty when unloaded.');
+  head.push('# vbat_mV: cell voltage the board sent with that frame (updated once a second). Empty = USB / no cell.');
+  head.push((full
+    ? ['t_s', 'frame', ...P.map(p => p + '_mV'), ...P.map(p => p + '_load'), 'total_load',
       ...(cal ? [...P.map(p => p + '_force'), 'total_force'] : []), ...(kgOn ? ['total_kg'] : []),
-      'cop_x', 'cop_y', ...REGIONS.map(([n]) => n.toLowerCase() + '_pct'), 'inside_pct', 'vbat_mV'].join(','));
-  const lines = [head.join('\n') + '\n'];
-  for (let i = 0; i < r.t.length; i++) {
-    const mv = r.mv[i], m = metrics(mv, k);
-    const tail = m.loaded
-      ? [f3(m.cx), f3(m.cy), ...m.reg.map(v => v.toFixed(1)), m.medial.toFixed(1)]
-      : ['', '', '', '', '', '', ''];
-    const calCols = cal ? [...Array.from(m.loads, f3), f3(m.total)] : [];
-    const kgCols = kgOn ? [m.kg === null ? '' : m.kg.toFixed(2)] : [];
-    lines.push([r.t[i].toFixed(4), r.idx[i], ...mv, ...Array.from(m.raw, f3), f3(m.rawTotal),
-      ...calCols, ...kgCols, ...tail, r.vb && r.vb[i] ? r.vb[i] : ''].join(',') + '\n');
-  }
-  return new Blob(lines, { type: 'text/csv' });
+      'cop_x', 'cop_y', ...REGIONS.map(([n]) => n.toLowerCase() + '_pct'), 'inside_pct', 'vbat_mV']
+    : ['t_s', 'frame', ...P.map(p => p + '_mV'), 'vbat_mV']).join(','));
+  return head.join('\n') + '\n';
 }
 
-async function exportCsv() {
-  const r = st.recLast; if (!r) return;
-  const d = r.date, pad = n => String(n).padStart(2, '0');
-  const name = `insole_${r.snap.side}_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.csv`;
-  const blob = buildCsv(r);
+// Builds the CSV one chunk at a time (each chunk becomes its own Blob, so no giant string).
+async function buildCsv(meta, full, onProgress) {
+  const k = meta.snap, cal = !!k.cf, kgOn = k.bwScale !== null, f3 = v => v.toFixed(3);
+  const parts = [''];
+  let lost = 0, missing = 0, prev = null;
+  for (let seq = 0; seq < meta.chunks; seq++) {
+    const c = await readChunk(meta.id, seq);
+    if (!c) { missing++; prev = null; continue; }
+    let out = '';
+    for (let i = 0; i < c.n; i++) {
+      const idx = c.idx[i], mv = c.mv.subarray(i * 16, i * 16 + 16);
+      if (prev !== null && idx > prev + 1) lost += idx - prev - 1;
+      prev = idx;
+      const vb = c.vb[i] ? c.vb[i] : '';
+      if (!full) { out += `${c.t[i].toFixed(4)},${idx},${mv.join(',')},${vb}\n`; continue; }
+      const m = metrics(mv, k);
+      const tail = m.loaded
+        ? [f3(m.cx), f3(m.cy), ...m.reg.map(v => v.toFixed(1)), m.medial.toFixed(1)]
+        : ['', '', '', '', '', '', ''];
+      const calCols = cal ? [...Array.from(m.loads, f3), f3(m.total)] : [];
+      const kgCols = kgOn ? [m.kg === null ? '' : m.kg.toFixed(2)] : [];
+      out += [c.t[i].toFixed(4), idx, ...mv, ...Array.from(m.raw, f3), f3(m.rawTotal),
+        ...calCols, ...kgCols, ...tail, vb].join(',') + '\n';
+    }
+    parts.push(new Blob([out]));
+    if (onProgress) onProgress((seq + 1) / meta.chunks);
+  }
+  parts[0] = csvHeader(meta, full, lost, missing);
+  return new Blob(parts, { type: 'text/csv' });
+}
+
+function csvName(meta, full) {
+  const d = new Date(meta.date), pad = n => String(n).padStart(2, '0');
+  return `insole_${meta.snap.side}_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_` +
+    `${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}${full ? '' : '_raw'}.csv`;
+}
+
+// Needs a fresh tap: iOS only allows sharing straight after a user action.
+async function saveFile(blob, name) {
   const file = new File([blob], name, { type: 'text/csv' });
   if (navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file], title: name }); return; }
@@ -1165,8 +1326,66 @@ async function exportCsv() {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = name;
   document.body.appendChild(a); a.click();
-  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 5000);
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 10000);
 }
+
+const fmtMB = b => b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1e3)) + ' kB';
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch]));
+
+async function refreshRecList() {
+  const recs = await listRecs();
+  $('recCount').textContent = recs.length ? `(${recs.length})` : '';
+  $('recList').innerHTML = !recs.length ? '<p class="about">No recordings yet.</p>' : recs.map(m => {
+    const live = st.rec && st.rec.meta.id === m.id;
+    const when = new Date(m.date).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const notes = [`${(m.frames || 0).toLocaleString()} frames`, `${m.rate} Hz`];
+    if (live) notes.push('recording…');
+    else if (!m.done) notes.push('⚠ interrupted, saved up to here');
+    if (localRecs[m.id]) notes.push('⚠ not saved in the browser');
+    const p = prepared[m.id];
+    const prep = !p ? '' : p.pct !== undefined
+      ? `<div class="bar"><i style="width:${Math.round(p.pct * 100)}%"></i></div>`
+      : `<button class="primary" data-act="save">Save ${esc(p.full ? 'full' : 'raw')} CSV (${fmtMB(p.blob.size)})</button>`;
+    return `<div class="recrow" data-id="${esc(m.id)}">
+      <div><b>${esc(when)}</b> · ${esc(m.device)} · ${fmtTime(m.duration || 0)}<small>${esc(notes.join(' · '))}</small></div>
+      ${live ? '' : `<div class="btns"><button data-act="full">Full CSV</button><button data-act="raw">Raw CSV</button>
+        <button data-act="del">Delete</button></div>`}
+      ${prep ? `<div class="prep">${prep}</div>` : ''}</div>`;
+  }).join('');
+  let usage = '';
+  try { if (navigator.storage && navigator.storage.estimate) usage = ` · ${fmtMB((await navigator.storage.estimate()).usage || 0)} used`; } catch (e) {}
+  $('recStore').textContent = `Saved in this browser as you record${usage}. The browser can clear its storage, ` +
+    'so export the recordings you want to keep.';
+}
+
+$('recList').addEventListener('click', async e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  const id = b.closest('.recrow').dataset.id, act = b.dataset.act;
+  const meta = (await listRecs()).find(m => m.id === id); if (!meta) return;
+  if (act === 'save') { const p = prepared[id]; if (p && p.blob) saveFile(p.blob, p.name); return; }
+  if (act === 'del') {
+    if (!confirm('Delete this recording from the browser? Export it first if you need it.')) return;
+    delete localRecs[id]; delete prepared[id];
+    try { await idb.del(id); } catch (x) { /* was only in memory */ }
+    refreshRecList();
+    return;
+  }
+  const full = act === 'full';
+  prepared[id] = { pct: 0 };
+  refreshRecList();
+  let shown = 0;
+  try {
+    const blob = await buildCsv(meta, full, pct => {
+      prepared[id] = { pct };
+      if (pct - shown > 0.05 || pct === 1) { shown = pct; refreshRecList(); }
+    });
+    prepared[id] = { blob, full, name: csvName(meta, full) };
+  } catch (x) {
+    delete prepared[id];
+    toast('Export failed: ' + x.message);
+  }
+  refreshRecList();
+});
 
 // ---------------------------------------------------------------- UI wiring
 function setStatus(kind, text) {
@@ -1185,7 +1404,7 @@ function syncButtons() {
   $('btnZero').classList.toggle('attn', streaming && !S.tare && !st.rec);
   $('btnZero').title = st.rec ? 'Stop the recording to zero' : '';
   $('btnRec').disabled = !streaming && !st.rec;
-  $('btnExport').disabled = !st.recLast || !!st.rec;
+  $('btnExport').disabled = !!st.rec;
   $('btnSleep').disabled = !live;
   $('btnCalZones').disabled = !live || !!st.cal || !!st.rec;
   $('btnCalBw').disabled = !live || !!st.cal || !!st.rec;
@@ -1217,7 +1436,12 @@ $('btnConnect').onclick = () => (st.mode === 'live' ? disconnect() : connect());
 $('btnDemo').onclick = () => (st.mode === 'demo' ? stopDemo() : startDemo());
 $('btnZero').onclick = startZero;
 $('btnRec').onclick = toggleRec;
-$('btnExport').onclick = exportCsv;
+$('btnExport').onclick = () => {
+  $('recBox').open = true;
+  refreshRecList();
+  $('recBox').scrollIntoView({ block: 'start', behavior: 'smooth' });
+};
+$('recBox').addEventListener('toggle', () => { if ($('recBox').open) refreshRecList(); });
 document.querySelectorAll('[data-side]').forEach(b => b.onclick = () => {
   if (S.side === b.dataset.side) return;
   S.side = b.dataset.side; S.custom = null; save(); buildGeometry(); syncSettingsUi();
@@ -1227,7 +1451,7 @@ $('optLabels').onchange = e => { S.labels = e.target.checked; save(); };
 $('btnResetLayout').onclick = () => { S.custom = null; save(); buildGeometry(); toast('Layout reset'); };
 $('optRate').onchange = e => { S.rate = +e.target.value; save(); sendCtrl('rate ' + S.rate); st.lost = 0; };
 $('btnClearZero').onclick = () => { S.tare = null; save(); syncSettingsUi(); toast('Zero cleared'); };
-$('btnSleep').onclick = () => { if (confirm('Put the board to sleep? Press its reset button to wake it.')) { st.userDisconnect = true; sendCtrl('sleep'); } };
+$('btnSleep').onclick = () => { if (confirm('Put the board in standby? To wake it, stand on the heel for a second or press its BOOT button. (Firmware 1.0 boards need RESET.)')) { st.userDisconnect = true; sendCtrl('sleep'); } };
 
 $('btnCalZones').onclick = () => { startCalZones(); syncButtons(); };
 $('btnCalBw').onclick = () => { if (S.cal && S.cal.bw && bwValid() && !confirm('Replace the body-weight scale?')) return; startCalBw(); syncButtons(); };
@@ -1247,6 +1471,7 @@ fitCal();
 buildGeometry();
 syncSettingsUi();
 syncButtons();
+refreshRecList();
 requestAnimationFrame(tick);
 if (new URLSearchParams(location.search).has('demo')) startDemo();
 window.__insoleOk = true;
