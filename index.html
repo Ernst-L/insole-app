@@ -8,7 +8,7 @@
 <style>
 :root{
   --bg:#0f141c; --panel:#161d28; --panel2:#1d2633; --line:#283343; --text:#e8edf4; --ink2:#b8c2d0; --muted:#8a96a8;
-  --accent:#4da3ff; --good:#3ecf8e; --warn:#f5b642; --bad:#ef5350; --rec:#ff4d4f;
+  --accent:#e8edf4; --accentInk:#0f141c; --good:#3ecf8e; --warn:#f5b642; --bad:#ef5350; --rec:#ff4d4f;
   --s1:#338ced; --s2:#e76624; --rest:#3a4658;          /* chart series: Front, Inside; the other half of a split */
   --tabH:58px; --dockH:0px; --safeB:env(safe-area-inset-bottom);
 }
@@ -29,7 +29,7 @@ h1{font-size:19px;margin:0 4px 0 0;font-weight:700;letter-spacing:-.01em}
 .pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
 .pill.live{color:var(--good);border-color:#24533f;background:#12261e}
-.pill.demo{color:var(--accent);border-color:#24456b;background:#121f30}
+.pill.demo{color:var(--ink2);border-color:#3a4658;background:#1d2633}
 .pill.busy{color:var(--warn);border-color:#5a4720;background:#261f10}
 .pill.err{color:var(--bad);border-color:#5b2626;background:#2a1414}
 .batt{font-size:12px;color:var(--muted);white-space:nowrap}
@@ -41,7 +41,7 @@ button,select{font:inherit;color:var(--text);background:var(--panel2);border:1px
   min-height:44px;padding:9px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 select{-webkit-appearance:none;appearance:none;padding-right:34px;background:var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b8c2d0' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 12px center}
 button.sm{min-height:38px;padding:7px 13px;font-size:14px}
-button.primary{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:650}
+button.primary{background:var(--accent);border-color:var(--accent);color:var(--accentInk);font-weight:650}
 button.ghost{background:transparent}
 button.rec{color:#ff8a8b;border-color:#6b2a2b}
 button.rec.on{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:650}
@@ -68,7 +68,7 @@ input[type=number]{font:inherit;color:var(--text);background:var(--panel2);borde
 .banner{display:flex;align-items:center;gap:10px;border-radius:14px;padding:8px 8px 8px 14px;margin-bottom:12px;font-size:14px}
 .banner .grow{min-width:0}
 .banner.warn{background:#261f10;border:1px solid #5a4720;color:#f8d48a}
-.banner.info{background:#121f30;border:1px solid #24456b;color:#a9cdf5}
+.banner.info{background:var(--panel);border:1px solid var(--line);color:var(--ink2)}
 .banner b{color:var(--text)}
 
 /* empty state */
@@ -107,7 +107,7 @@ input[type=number]{font:inherit;color:var(--text);background:var(--panel2);borde
 canvas#foot{width:100%;display:block;touch-action:none}
 .flegend{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:6px}
 .ramp{display:inline-block;width:54px;height:8px;border-radius:4px;vertical-align:middle;margin:0 4px;
-  background:linear-gradient(90deg,#0e3d7e,#1757ac,#2370cd,#338ced,#6aabf1,#9dc8f7)}
+  background:linear-gradient(90deg,#08362e,#005b4d,#00816f,#20a992,#58cbb4,#76d9c4,#95e7d4)}
 .copdot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid #0f141c;
   box-shadow:0 0 0 1px #5b6b80;vertical-align:-1px;margin-right:4px}
 .metric{margin-bottom:11px}
@@ -135,7 +135,7 @@ canvas#tl{width:100%;height:150px;display:block;touch-action:pan-y}
 #btnRec{font-variant-numeric:tabular-nums}
 
 /* calibration run */
-.calrun{border-color:#24456b;background:#121b29}
+.calrun{border-color:#5a4720;background:#1c1a14}
 .calrun .big{font-size:19px;font-weight:650;margin-bottom:4px}
 .calrun .btns{margin-top:12px}
 
@@ -146,7 +146,8 @@ nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-c
 nav.tabs button{flex:1;max-width:190px;min-height:var(--tabH);border:0;border-radius:0;background:none;color:var(--muted);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:600;padding:6px 2px;position:relative}
 nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-nav.tabs button[aria-selected=true]{color:var(--accent)}
+nav.tabs button[aria-selected=true]{color:var(--text)}
+nav.tabs button[aria-selected=true] svg{background:var(--panel2);border-radius:12px;box-sizing:content-box;padding:2px 12px;margin:-2px 0}
 nav.tabs .badge{position:absolute;top:6px;left:calc(50% + 8px);min-width:17px;height:17px;border-radius:9px;background:var(--panel2);
   border:1px solid var(--line);color:var(--ink2);font-size:10.5px;line-height:15px;padding:0 4px}
 nav.tabs .recdot{position:absolute;top:9px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--rec)}
@@ -158,7 +159,7 @@ nav.tabs .recdot{position:absolute;top:9px;left:calc(50% + 10px);width:9px;heigh
 .set label{display:flex;align-items:center;gap:12px;justify-content:space-between;width:100%;cursor:pointer}
 .seg{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;flex:none}
 .seg button{border:0;border-radius:0;min-height:40px;padding:7px 16px}
-.seg button.on{background:var(--accent);color:#06121f;font-weight:650}
+.seg button.on{background:var(--accent);color:var(--accentInk);font-weight:650}
 .kgin{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;flex:none}
 details{margin:0}
 summary{cursor:pointer;padding:6px 0;font-weight:650;list-style:none;min-height:36px;display:flex;align-items:center}
@@ -183,7 +184,7 @@ details[open] summary::before{content:"▾"}
 .recrow .btns .del{margin-left:auto;color:#ff9c9d}
 .recrow .prep{margin-top:8px}
 .recrow .prep button{width:100%}
-.recrow .bar i{background:var(--accent)}
+.recrow .bar i{background:var(--ink2)}
 .recempty{text-align:center;padding:22px 8px;color:var(--muted)}
 .recempty b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
 
@@ -208,6 +209,7 @@ details[open] summary::before{content:"▾"}
   nav.tabs button{flex:none;flex-direction:row;gap:8px;font-size:14px;min-height:46px;padding:0 16px;max-width:none;
     border-bottom:2px solid transparent}
   nav.tabs button[aria-selected=true]{border-bottom-color:var(--accent)}
+  nav.tabs button[aria-selected=true] svg{background:none;padding:0;margin:0}
   nav.tabs svg{width:19px;height:19px}
   nav.tabs .badge{position:static}
   nav.tabs .recdot{position:static}
@@ -429,7 +431,7 @@ details[open] summary::before{content:"▾"}
       </div>
     </details>
   </div>
-  <div class="ver">app v1.8</div>
+  <div class="ver">app v1.8.1</div>
 </section>
 
 </div>
@@ -703,11 +705,12 @@ const heat = document.createElement('canvas'); heat.width = GW; heat.height = GH
 const hctx = heat.getContext('2d'), himg = hctx.createImageData(GW, GH);
 let box = null, footPath = null, dpr = 1;
 
-// Sequential, one hue (blue), dark -> light as the load rises; transparent where there is no load.
+// Sequential, one hue (aqua: neither chart line uses it), OKLCH lightness 0.30 -> 0.87 as the load rises;
+// transparent where there is no load.
 const LUT = (() => {
-  const stops = [[0, [14, 61, 126, 0]], [0.06, [14, 61, 126, 140]], [0.22, [23, 87, 172, 210]],
-    [0.42, [35, 112, 205, 240]], [0.62, [51, 140, 237, 255]], [0.82, [106, 171, 241, 255]],
-    [1, [157, 200, 247, 255]]];
+  const stops = [[0, [8, 54, 46, 0]], [0.05, [8, 54, 46, 150]], [0.2, [0, 91, 77, 220]],
+    [0.36, [0, 129, 111, 245]], [0.52, [32, 169, 146, 255]], [0.68, [88, 203, 180, 255]],
+    [0.84, [118, 217, 196, 255]], [1, [149, 231, 212, 255]]];
   const lut = new Uint8ClampedArray(256 * 4);
   for (let i = 0; i < 256; i++) {
     const v = i / 255;

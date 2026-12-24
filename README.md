@@ -23,8 +23,8 @@ phone, along the top on a computer).
    Until then an amber "Not zeroed" banner with its own Zero button shows (not in the demo). If zones read above 300 mV or move while zeroing, it asks before
    using them (a laced boot can press zones legitimately).
 3. Watch the live view: **Front / Back** (toes + forefoot against midfoot + heel) and **Inside / Outside**
-   in large numbers, the pressure map (one blue scale, darker = less, lighter = more, relative to the
-   highest recent load) with the centre of pressure (white dot and trail), the four region shares, and a
+   in large numbers, the pressure map (one aqua scale, darker = less, lighter = more, relative to the
+   highest recent load; blue and orange are kept for the Front and Inside lines) with the centre of pressure (white dot and trail), the four region shares, and a
    chart of front % and inside % over the last 10 s. Touch or hover the chart to read a moment.
 4. **Record**, then **Stop** (the bar at the bottom shows the elapsed time; a red dot on the Live tab shows a
    recording is running). Open the **Recordings** tab: pick **Full CSV** (raw mV, derived
