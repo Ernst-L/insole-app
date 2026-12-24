@@ -7,22 +7,27 @@
 <title>Insole</title>
 <style>
 :root{
-  --bg:#0f141c; --panel:#161d28; --panel2:#1d2633; --line:#283343; --text:#e8edf4; --muted:#8a96a8;
+  --bg:#0f141c; --panel:#161d28; --panel2:#1d2633; --line:#283343; --text:#e8edf4; --ink2:#b8c2d0; --muted:#8a96a8;
   --accent:#4da3ff; --good:#3ecf8e; --warn:#f5b642; --bad:#ef5350; --rec:#ff4d4f;
+  --s1:#338ced; --s2:#e76624; --rest:#3a4658;          /* chart series: Front, Inside; the other half of a split */
+  --tabH:58px; --dockH:0px; --safeB:env(safe-area-inset-bottom);
 }
 *{box-sizing:border-box}
 html,body{margin:0;background:var(--bg);color:var(--text);
   font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;-webkit-text-size-adjust:100%}
-body{padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-.wrap{max-width:760px;margin:0 auto;padding:16px 14px 48px}
-.connectRow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
-.connectRow button{padding:13px 14px;font-size:16px}
-#err{background:#3a1515;border:1px solid #7a2a2a;color:#ffb4b4;border-radius:12px;padding:10px 12px;margin-bottom:12px;font-size:13px;white-space:pre-wrap;word-break:break-word}
-.ver{font-size:11px;color:var(--muted);text-align:center;margin-top:16px}
-header{display:flex;align-items:center;gap:10px;margin-bottom:12px;flex-wrap:wrap}
-h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em}
+body{padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+body.docked{--dockH:68px}
+.wrap{max-width:760px;margin:0 auto;padding:10px 14px calc(var(--tabH) + var(--dockH) + var(--safeB) + 28px)}
+.hidden{display:none!important}
 .grow{flex:1}
-.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.muted{color:var(--muted);font-weight:400}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* header */
+header{display:flex;align-items:center;gap:8px;min-height:48px;margin-bottom:8px}
+h1{font-size:19px;margin:0 4px 0 0;font-weight:700;letter-spacing:-.01em}
+.pill{font-size:12px;padding:3px 9px;border-radius:99px;background:var(--panel2);color:var(--muted);border:1px solid var(--line);
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:42vw}
 .pill.live{color:var(--good);border-color:#24533f;background:#12261e}
 .pill.demo{color:var(--accent);border-color:#24456b;background:#121f30}
 .pill.busy{color:var(--warn);border-color:#5a4720;background:#261f10}
@@ -30,77 +35,192 @@ h1{font-size:20px;margin:0;font-weight:650;letter-spacing:-.01em}
 .batt{font-size:12px;color:var(--muted);white-space:nowrap}
 .batt.low{color:var(--warn)}
 .batt.crit{color:var(--bad);font-weight:600}
-button,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;
-  padding:9px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent}
-button.primary{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:600}
-button.rec{color:var(--rec);border-color:#5b2626}
-button.rec.on{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:600}
+
+/* controls */
+button,select{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:11px;
+  min-height:44px;padding:9px 14px;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+select{-webkit-appearance:none;appearance:none;padding-right:34px;background:var(--panel2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23b8c2d0' stroke-width='1.8'/%3E%3C/svg%3E") no-repeat right 12px center}
+button.sm{min-height:38px;padding:7px 13px;font-size:14px}
+button.primary{background:var(--accent);border-color:var(--accent);color:#06121f;font-weight:650}
+button.ghost{background:transparent}
+button.rec{color:#ff8a8b;border-color:#6b2a2b}
+button.rec.on{background:var(--rec);border-color:var(--rec);color:#fff;font-weight:650}
+button.attn{border-color:var(--warn);color:var(--warn);font-weight:650}
 button:disabled{opacity:.4;cursor:default}
+button:not(:disabled):active{transform:scale(.98)}
 .btns{display:flex;gap:8px;flex-wrap:wrap}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
-.notice{margin-bottom:12px;font-size:14px;color:var(--muted)}
-.notice b{color:var(--text)}
-.main{display:grid;grid-template-columns:minmax(140px,1fr) minmax(150px,1fr);gap:14px;align-items:start}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--accent);flex:none}
+input[type=number]{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;
+  padding:9px;width:78px;min-height:44px}
+
+/* cards */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.h{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;margin:0 0 8px;font-weight:600}
+.hrow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:8px}
+.hrow .h{margin:0}
+.about{font-size:13.5px;color:var(--muted)}
+.about p{margin:6px 0}
+.about b{color:var(--ink2)}
+#err{background:#3a1515;border:1px solid #7a2a2a;color:#ffb4b4;border-radius:12px;padding:10px 12px;margin-bottom:12px;
+  font-size:13px;white-space:pre-wrap;word-break:break-word}
+
+/* banners */
+.banner{display:flex;align-items:center;gap:10px;border-radius:14px;padding:8px 8px 8px 14px;margin-bottom:12px;font-size:14px}
+.banner .grow{min-width:0}
+.banner.warn{background:#261f10;border:1px solid #5a4720;color:#f8d48a}
+.banner.info{background:#121f30;border:1px solid #24456b;color:#a9cdf5}
+.banner b{color:var(--text)}
+
+/* empty state */
+.empty{padding:22px 18px}
+.empty h2{font-size:22px;margin:0 0 6px;letter-spacing:-.01em}
+.empty>p{margin:0 0 16px;color:var(--muted)}
+.steps{list-style:none;margin:0 0 18px;padding:0;display:grid;gap:10px}
+.steps li{display:flex;gap:12px;align-items:flex-start}
+.steps .n{flex:none;width:28px;height:28px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);
+  display:grid;place-items:center;font-weight:700;font-size:14px;color:var(--ink2)}
+.steps small{display:block;color:var(--muted);font-size:13px}
+.empty .btns button{flex:1 1 140px;min-height:50px;font-size:16px}
+.empty .notice{margin-top:14px;font-size:13.5px;color:var(--muted)}
+.empty .notice b{color:var(--ink2)}
+
+/* live dashboard */
+#dash{display:grid;grid-template-columns:minmax(0,1fr);grid-template-areas:"hero" "foot" "time";gap:0}
+#heroCard{grid-area:hero}#footCard{grid-area:foot}#timeCard{grid-area:time}
+.hero{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.split2 .top{display:flex;justify-content:space-between;align-items:flex-end;gap:6px}
+.split2 .lab{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px;white-space:nowrap}
+.split2 .val{font-size:34px;line-height:1.05;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.split2 .val.minor{font-size:20px;color:var(--ink2);font-weight:600}
+.split2 .r{text-align:right}
+.split2 .r .lab{justify-content:flex-end}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none}
+.sw.s1{background:var(--s1)}.sw.s2{background:var(--s2)}.sw.rest{background:var(--rest)}
+.split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--panel2);margin-top:8px;gap:2px}
+.split i{display:block;height:100%;transition:width .12s linear}
+.split i:first-child{border-radius:5px 0 0 5px}.split i:last-child{border-radius:0 5px 5px 0}
+.split .a{background:var(--s1)}.split .b{background:var(--rest)}
+.split.inout .a{background:var(--s2)}
+.state{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;text-align:right}
+.main{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px;align-items:start}
 #footBox{position:relative;min-width:0}
-.main>*{min-width:0}
 canvas#foot{width:100%;display:block;touch-action:none}
-.side{display:flex;flex-direction:column;gap:14px}
-.h{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:0 0 6px}
-.metric{margin-bottom:9px}
+.flegend{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 12px;font-size:11.5px;color:var(--muted);margin-top:6px}
+.ramp{display:inline-block;width:54px;height:8px;border-radius:4px;vertical-align:middle;margin:0 4px;
+  background:linear-gradient(90deg,#0e3d7e,#1757ac,#2370cd,#338ced,#6aabf1,#9dc8f7)}
+.copdot{display:inline-block;width:11px;height:11px;border-radius:50%;background:#fff;border:2.5px solid #0f141c;
+  box-shadow:0 0 0 1px #5b6b80;vertical-align:-1px;margin-right:4px}
+.metric{margin-bottom:11px}
 .mrow{display:flex;justify-content:space-between;font-size:14px}
-.mrow b{font-variant-numeric:tabular-nums;font-weight:600}
-.bar{height:8px;background:var(--panel2);border-radius:5px;overflow:hidden;margin-top:3px}
-.bar i{display:block;height:100%;width:0;background:var(--accent);border-radius:5px}
-.split{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--panel2);margin:4px 0}
-.split i{display:block;height:100%}
-.split .a{background:#4da3ff}.split .b{background:#f08a3c}
-.legend{display:flex;justify-content:space-between;font-size:13px;color:var(--muted)}
-.legend b{color:var(--text);font-variant-numeric:tabular-nums}
+.mrow b{font-variant-numeric:tabular-nums;font-weight:650}
+.bar{height:6px;background:var(--panel2);border-radius:4px;overflow:hidden;margin-top:4px}
+.bar i{display:block;height:100%;width:0;background:var(--ink2);border-radius:4px;transition:width .12s linear}
 .stats{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.state{font-size:13px;color:var(--muted);min-height:18px}
-.state.warn{color:var(--warn)}
-button.attn{border-color:var(--warn);color:var(--warn);font-weight:600}
-.actions{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;margin:12px 0}
-details{margin-top:10px}
-summary{cursor:pointer;padding:4px 0;font-weight:600;list-style:none}
+.tlwrap{position:relative}
+canvas#tl{width:100%;height:150px;display:block;touch-action:pan-y}
+.tlleg{display:flex;gap:14px;font-size:12.5px;color:var(--ink2);align-items:center}
+.tlleg span{display:flex;align-items:center;gap:5px}
+.tlleg .ln{display:inline-block;width:14px;height:3px;border-radius:2px}
+#tip{position:absolute;top:4px;pointer-events:none;background:#26303f;border:1px solid var(--line);border-radius:10px;
+  padding:6px 9px;font-size:12.5px;line-height:1.45;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 4px 14px #0008}
+#tip .t{color:var(--muted)}
+#tip div{display:flex;align-items:center;gap:6px}
+#tip b{margin-left:auto;padding-left:10px}
+
+/* action dock: fixed above the tab bar on a phone */
+.dock{position:fixed;left:0;right:0;bottom:calc(var(--tabH) + var(--safeB));z-index:5;
+  background:linear-gradient(180deg,#0f141c00,#0f141c 30%);padding:10px 14px 8px}
+.dock .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr 1.7fr;gap:10px}
+.dock button{min-height:50px;font-size:16px}
+#btnRec{font-variant-numeric:tabular-nums}
+
+/* calibration run */
+.calrun{border-color:#24456b;background:#121b29}
+.calrun .big{font-size:19px;font-weight:650;margin-bottom:4px}
+.calrun .btns{margin-top:12px}
+
+/* tab bar */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;justify-content:center;
+  background:#121822f2;border-top:1px solid var(--line);padding:0 4px var(--safeB);
+  -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+nav.tabs button{flex:1;max-width:190px;min-height:var(--tabH);border:0;border-radius:0;background:none;color:var(--muted);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11.5px;font-weight:600;padding:6px 2px;position:relative}
+nav.tabs svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button[aria-selected=true]{color:var(--accent)}
+nav.tabs .badge{position:absolute;top:6px;left:calc(50% + 8px);min-width:17px;height:17px;border-radius:9px;background:var(--panel2);
+  border:1px solid var(--line);color:var(--ink2);font-size:10.5px;line-height:15px;padding:0 4px}
+nav.tabs .recdot{position:absolute;top:9px;left:calc(50% + 10px);width:9px;height:9px;border-radius:50%;background:var(--rec)}
+
+/* settings rows */
+.set{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);min-height:56px}
+.set:last-child{border-bottom:0}
+.set small{display:block;color:var(--muted);font-size:12.5px}
+.set label{display:flex;align-items:center;gap:12px;justify-content:space-between;width:100%;cursor:pointer}
+.seg{display:flex;border:1px solid var(--line);border-radius:11px;overflow:hidden;flex:none}
+.seg button{border:0;border-radius:0;min-height:40px;padding:7px 16px}
+.seg button.on{background:var(--accent);color:#06121f;font-weight:650}
+.kgin{display:flex;align-items:center;gap:6px;flex-wrap:nowrap;flex:none}
+details{margin:0}
+summary{cursor:pointer;padding:6px 0;font-weight:650;list-style:none;min-height:36px;display:flex;align-items:center}
 summary::-webkit-details-marker{display:none}
-summary::before{content:"▸ ";color:var(--muted)}
-details[open] summary::before{content:"▾ "}
+summary::before{content:"▸";color:var(--muted);width:18px}
+details[open] summary::before{content:"▾"}
 .zgrid{display:flex;flex-direction:column;gap:6px;margin-top:8px}
 .zrow{display:flex;gap:6px;justify-content:center}
 .zc{flex:0 1 31%;background:var(--panel2);border-radius:8px;padding:5px 7px;font-size:12px;font-variant-numeric:tabular-nums;position:relative;overflow:hidden}
 .zc span{color:var(--muted)}
 .zc b{float:right;font-weight:600}
-.zc i{position:absolute;left:0;bottom:0;height:3px;background:var(--accent);width:0}
-.set{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
-.set:last-child{border-bottom:0}
-.set small{display:block;color:var(--muted);font-size:12px}
-.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.seg button{border:0;border-radius:0;padding:7px 14px}
-.seg button.on{background:var(--accent);color:#06121f;font-weight:600}
-input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
-input[type=number]{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px;width:76px}
-.calrun{margin-bottom:12px;border-color:#24456b}
-.calrun .big{font-size:18px;font-weight:600;margin-bottom:4px}
-.calrun .btns{margin-top:10px}
-.kgin{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.zc i{position:absolute;left:0;bottom:0;height:3px;background:var(--ink2);width:0}
 .zc.none{opacity:.5}
-.muted{color:var(--muted);font-weight:400}
-.recrow{padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}
+.need{font-size:13px;color:var(--warn);margin:4px 0 0}
+
+/* recordings */
+.recrow{padding:12px 0;border-bottom:1px solid var(--line);font-size:14px}
 .recrow:last-child{border-bottom:0}
-.recrow small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
-.recrow .btns{margin-top:8px}
-.recrow .btns button{padding:7px 12px;font-size:14px}
+.recrow small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.recrow .btns{margin-top:10px}
+.recrow .btns button{min-height:40px;padding:7px 12px;font-size:14px}
+.recrow .btns .del{margin-left:auto;color:#ff9c9d}
 .recrow .prep{margin-top:8px}
 .recrow .prep button{width:100%}
-.about{font-size:13px;color:var(--muted)}
-.about p{margin:6px 0}
-#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
+.recrow .bar i{background:var(--accent)}
+.recempty{text-align:center;padding:22px 8px;color:var(--muted)}
+.recempty b{display:block;color:var(--text);font-size:16px;margin-bottom:4px}
+
+#toast{position:fixed;left:50%;bottom:calc(var(--tabH) + var(--dockH) + var(--safeB) + 14px);transform:translateX(-50%) translateY(12px);
   background:#26303f;color:var(--text);border:1px solid var(--line);padding:10px 16px;border-radius:12px;font-size:14px;
-  opacity:0;pointer-events:none;transition:all .2s;max-width:90vw;text-align:center;z-index:10}
+  opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;max-width:90vw;text-align:center;z-index:10;box-shadow:0 6px 20px #0009}
 #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.hidden{display:none!important}
-@media (max-width:360px){.main{grid-template-columns:1fr 1fr;gap:10px}}
+.ver{font-size:11px;color:var(--muted);text-align:center;margin-top:8px}
+
+@media (max-width:370px){
+  .split2 .val{font-size:28px}
+  .main{gap:10px}
+  .hero{gap:12px 12px}
+}
+/* computer: tabs on top, the live view in two columns, the dock in the right column */
+@media (min-width:900px){
+  :root{--tabH:0px}
+  body.docked{--dockH:0px}
+  .wrap{max-width:1120px;padding:14px 24px 40px}
+  nav.tabs{position:sticky;top:0;bottom:auto;justify-content:flex-start;gap:4px;background:#0f141cf2;
+    border-top:0;border-bottom:1px solid var(--line);padding:0;margin:0 0 14px}
+  nav.tabs button{flex:none;flex-direction:row;gap:8px;font-size:14px;min-height:46px;padding:0 16px;max-width:none;
+    border-bottom:2px solid transparent}
+  nav.tabs button[aria-selected=true]{border-bottom-color:var(--accent)}
+  nav.tabs svg{width:19px;height:19px}
+  nav.tabs .badge{position:static}
+  nav.tabs .recdot{position:static}
+  #dash{grid-template-columns:minmax(380px,470px) minmax(0,1fr);grid-template-areas:"foot hero" "foot time" "foot dock" "foot .";grid-template-rows:auto auto auto 1fr;
+    column-gap:14px;align-items:start}
+  .dock{grid-area:dock;position:static;background:none;padding:0}
+  .dock .in{max-width:none}
+  #toast{bottom:24px}
+  .page{max-width:760px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition:none!important;scroll-behavior:auto!important}
+}
 </style>
 </head>
 <body>
@@ -108,138 +228,212 @@ input[type=number]{font:inherit;color:var(--text);background:var(--panel2);borde
 
 <header>
   <h1>Insole</h1>
-  <span id="status" class="pill">Not connected</span>
+  <span id="status" class="pill" role="status">Not connected</span>
   <span id="batt" class="batt"></span>
+  <span class="grow"></span>
+  <button id="btnConnect" type="button" class="primary sm">Connect</button>
 </header>
+
+<nav class="tabs" role="tablist" aria-label="Sections">
+  <button type="button" role="tab" data-tab="live" aria-selected="true" aria-controls="tab-live">
+    <svg viewBox="0 0 24 24"><path d="M3 12h4l2.5-6 5 12 2.5-6h4"/></svg>Live<span id="liveDot" class="recdot hidden"></span></button>
+  <button type="button" role="tab" data-tab="rec" aria-selected="false" aria-controls="tab-rec">
+    <svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 9h8M8 13h8M8 17h5"/></svg>Recordings<span id="recCount" class="badge hidden"></span></button>
+  <button type="button" role="tab" data-tab="cal" aria-selected="false" aria-controls="tab-cal">
+    <svg viewBox="0 0 24 24"><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/></svg>Calibrate</button>
+  <button type="button" role="tab" data-tab="set" aria-selected="false" aria-controls="tab-set">
+    <svg viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>Settings</button>
+</nav>
 
 <div id="err" class="hidden"></div>
 
-<div class="connectRow">
-  <button id="btnConnect" type="button" class="primary">Connect</button>
-  <button id="btnDemo" type="button">Demo</button>
-</div>
+<!-- ============================================================ Live -->
+<section id="tab-live" class="tab" role="tabpanel">
 
-<div id="noBt" class="card notice hidden">
-  <b>This browser can't use Bluetooth.</b> On iPhone, open this page in the free <b>Bluefy</b> app.
-  On a computer, use Chrome or Edge. <b>Demo</b> works everywhere.
-</div>
-
-<div class="card">
-  <div class="main">
-    <div id="footBox"><canvas id="foot"></canvas></div>
-    <div class="side">
-      <div>
-        <p class="h">Weight distribution</p>
-        <div class="state" id="loadState">Waiting for data</div>
-      </div>
-      <div id="regions"></div>
-      <div>
-        <p class="h">Edge</p>
-        <div class="split"><i class="a" id="splitA"></i><i class="b" id="splitB"></i></div>
-        <div class="legend"><span>Inside <b id="inPct">–</b></span><span><b id="outPct">–</b> Outside</span></div>
-      </div>
-      <div class="stats" id="stats"></div>
+  <div id="empty" class="card empty">
+    <h2>Weight on the blade, live</h2>
+    <p>Shows where the skater's weight sits on one boot: front or back, inside or outside edge.</p>
+    <ol class="steps">
+      <li><span class="n">1</span><div><b>Connect</b><small>Switch the insole on and tap Connect.</small></div></li>
+      <li><span class="n">2</span><div><b>Zero</b><small>Lift the foot off the insole and tap Zero.</small></div></li>
+      <li><span class="n">3</span><div><b>Record</b><small>Recordings are saved in the browser and export to CSV.</small></div></li>
+    </ol>
+    <div class="btns">
+      <button id="btnConnect2" type="button" class="primary">Connect</button>
+      <button id="btnDemo" type="button">Try the demo</button>
+    </div>
+    <div id="noBt" class="notice hidden">
+      <b>This browser can't use Bluetooth.</b> On iPhone, open this page in the free <b>Bluefy</b> app.
+      On a computer, use Chrome or Edge. The demo works everywhere.
     </div>
   </div>
-</div>
 
-<div class="actions">
-  <button id="btnZero" disabled>Zero</button>
-  <button id="btnRec" class="rec" disabled>● Record</button>
-  <button id="btnExport" disabled>Export</button>
-</div>
-
-<div id="calRun" class="card calrun hidden">
-  <div class="big" id="calMsg"></div>
-  <div class="stats" id="calSub"></div>
-  <div class="btns">
-    <button id="btnCalBack">Back</button>
-    <button id="btnCalSkip">Skip zone</button>
-    <button id="btnCalStop" class="primary">Finish</button>
+  <div id="demoBar" class="banner info hidden">
+    <div class="grow"><b>Demo</b> · simulated skater</div>
+    <button id="btnDemoStop" type="button" class="sm ghost">Stop</button>
   </div>
-</div>
+  <div id="zeroBar" class="banner warn hidden">
+    <div class="grow"><b>Not zeroed.</b> Lift the foot off the insole, then tap Zero.</div>
+    <button id="btnZero2" type="button" class="sm attn">Zero</button>
+  </div>
 
-<div class="card" style="margin-bottom:10px">
-  <details id="recBox">
-    <summary>Recordings <span id="recCount" class="muted"></span></summary>
-    <p class="about" id="recStore"></p>
+  <div id="calRun" class="card calrun hidden" aria-live="polite">
+    <div class="big" id="calMsg"></div>
+    <div class="stats" id="calSub"></div>
+    <div class="btns">
+      <button id="btnCalBack" type="button">Back</button>
+      <button id="btnCalSkip" type="button">Skip zone</button>
+      <button id="btnCalStop" type="button" class="primary">Finish</button>
+    </div>
+  </div>
+
+  <div id="dash" class="hidden">
+    <div id="heroCard" class="card">
+      <div class="hrow"><p class="h">Weight distribution</p><div class="state" id="loadState">Waiting for data</div></div>
+      <div class="hero">
+        <div class="split2">
+          <div class="top">
+            <div><div class="lab"><i class="sw s1"></i>Front</div><div class="val" id="frontPct">–</div></div>
+            <div class="r"><div class="lab">Back</div><div class="val minor" id="backPct">–</div></div>
+          </div>
+          <div class="split" aria-hidden="true"><i class="a" id="splitF"></i><i class="b" id="splitR"></i></div>
+        </div>
+        <div class="split2">
+          <div class="top">
+            <div><div class="lab"><i class="sw s2"></i>Inside</div><div class="val" id="inPct">–</div></div>
+            <div class="r"><div class="lab">Outside</div><div class="val minor" id="outPct">–</div></div>
+          </div>
+          <div class="split inout" aria-hidden="true"><i class="a" id="splitA"></i><i class="b" id="splitB"></i></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="footCard" class="card">
+      <div class="main">
+        <div id="footBox">
+          <canvas id="foot" aria-label="Pressure map of the insole"></canvas>
+          <div class="flegend"><span>Low<i class="ramp"></i>High</span><span><i class="copdot"></i>Centre of pressure</span></div>
+        </div>
+        <div>
+          <p class="h">By region</p>
+          <div id="regions"></div>
+          <p class="about" style="font-size:12px;margin:2px 0 0">Front = toes + forefoot. Back = midfoot + heel.</p>
+        </div>
+      </div>
+    </div>
+
+    <div id="timeCard" class="card">
+      <div class="hrow">
+        <p class="h">Last 10 seconds</p>
+        <div class="tlleg"><span><i class="ln" style="background:var(--s1)"></i>Front</span><span><i class="ln" style="background:var(--s2)"></i>Inside</span></div>
+      </div>
+      <div class="tlwrap"><canvas id="tl" aria-label="Front and inside share over the last 10 seconds"></canvas><div id="tip" class="hidden"></div></div>
+      <div class="stats" id="stats" style="margin-top:6px"></div>
+    </div>
+
+    <div id="dock" class="dock">
+      <div class="in">
+        <button id="btnZero" type="button" disabled>Zero</button>
+        <button id="btnRec" type="button" class="rec" disabled>● Record</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ Recordings -->
+<section id="tab-rec" class="tab page hidden" role="tabpanel">
+  <div class="card">
+    <p class="h">Recordings</p>
     <div id="recList"></div>
-  </details>
-</div>
+    <p class="about" id="recStore" style="margin-top:10px"></p>
+  </div>
+</section>
 
-<div class="card">
-  <details id="zonesBox">
-    <summary>Zones (live mV)</summary>
-    <div class="zgrid" id="zgrid"></div>
-  </details>
-</div>
-
-<div class="card" style="margin-top:10px">
-  <details>
-    <summary>Settings</summary>
+<!-- ============================================================ Calibrate -->
+<section id="tab-cal" class="tab page hidden" role="tabpanel">
+  <div id="calBox" class="card">
+    <p class="h">Calibrate</p>
     <p class="about profNote"></p>
-    <div class="set"><div>Foot<small>Which boot the board is on</small></div>
-      <div class="seg"><button data-side="L">Left</button><button data-side="R">Right</button></div></div>
-    <div class="set"><div>Mirror zone layout<small>Use if pressing the inside shows up on the outside</small></div>
-      <input type="checkbox" id="optMirror"></div>
-    <div class="set"><div>Zone labels</div><input type="checkbox" id="optLabels"></div>
-    <div class="set"><div>Edit layout<small>Drag the zones on the foot. Pressing a zone rings it.</small></div>
-      <div class="btns" style="flex-wrap:nowrap;align-items:center"><button id="btnResetLayout">Reset</button><input type="checkbox" id="optEdit"></div></div>
-    <div class="set"><div>Scan rate</div>
-      <select id="optRate"><option>50</option><option>100</option><option>200</option><option>300</option></select></div>
-    <div class="set"><div>Zero offsets<small id="zeroInfo">None</small></div><button id="btnClearZero">Clear</button></div>
-    <div class="set"><div>Board<small>Standby: stand on the heel or press BOOT to wake</small></div><button id="btnSleep" disabled>Sleep</button></div>
-  </details>
-</div>
-
-<div class="card" style="margin-top:10px">
-  <details id="calBox">
-    <summary>Calibrate</summary>
-    <div class="about">
-      <p class="profNote"></p>
-      <p>Connect, lay the insole flat on a table and tap <b>Zero</b> first.</p>
-      <p><b>1. Zone gains.</b> Use a rigid puck smaller than a zone (a coin) with a known weight on top.
-      Enter the total weight, tap <b>Start</b>, then load the highlighted zone and keep still. The app takes
-      the reading 3 s after the load settles, then asks you to lift. Run it again with a second weight
-      (for example 1 kg, then 3 kg) to measure how linear the zones are.</p>
-      <p><b>2. Body weight.</b> Put the insole in the boot, Zero again with the foot lifted, enter the
-      skater's weight, tap <b>Capture</b> and stand on this foot only until it says done.</p>
-    </div>
+    <p id="calNeed" class="need">Connect the board and Zero it to calibrate.</p>
     <div class="set"><div>1. Zone gains<small id="calZoneInfo">Not calibrated</small></div>
-      <div class="kgin"><input id="calKg" type="number" inputmode="decimal" step="0.1" min="0.1" value="2"> kg
-        <button id="btnCalZones" disabled>Start</button></div></div>
+      <div class="kgin"><input id="calKg" type="number" inputmode="decimal" step="0.1" min="0.1" value="2" aria-label="Weight on the puck, kg"> kg
+        <button id="btnCalZones" type="button" disabled>Start</button></div></div>
     <div class="zgrid" id="calGrid"></div>
     <div class="set"><div>2. Body weight<small id="calBwInfo">Not set</small></div>
-      <div class="kgin"><input id="bwKg" type="number" inputmode="decimal" step="0.5" min="10" placeholder="60"> kg
-        <button id="btnCalBw" disabled>Capture</button></div></div>
+      <div class="kgin"><input id="bwKg" type="number" inputmode="decimal" step="0.5" min="10" placeholder="60" aria-label="Body weight, kg"> kg
+        <button id="btnCalBw" type="button" disabled>Capture</button></div></div>
     <div class="set"><div>Calibration<small>Removes the zone gains and the body-weight scale</small></div>
-      <button id="btnCalClear">Clear</button></div>
-  </details>
-</div>
+      <button id="btnCalClear" type="button">Clear</button></div>
+  </div>
+  <div class="card">
+    <details open>
+      <summary>How to calibrate</summary>
+      <div class="about">
+        <p>Connect, lay the insole flat on a table and tap <b>Zero</b> first.</p>
+        <p><b>1. Zone gains.</b> Use a rigid puck smaller than a zone (a coin) with a known weight on top.
+        Enter the total weight, tap <b>Start</b>, then load the highlighted zone and keep still. The app takes
+        the reading 3 s after the load settles, then asks you to lift. Run it again with a second weight
+        (for example 1 kg, then 3 kg) to measure how linear the zones are.</p>
+        <p><b>2. Body weight.</b> Put the insole in the boot, Zero again with the foot lifted, enter the
+        skater's weight, tap <b>Capture</b> and stand on this foot only until it says done.</p>
+      </div>
+    </details>
+  </div>
+</section>
 
-<div class="card" style="margin-top:10px">
-  <details>
-    <summary>How the numbers work</summary>
-    <div class="about">
-      <p>Each zone is an FSR in a divider with 47 kΩ. The app turns its voltage into a relative conductance,
-      g = V / (3.3 V − V), which rises roughly in proportion to force. <b>Zero</b> stores each zone's
-      unloaded voltage (plus 25 mV of noise margin) and subtracts it.</p>
-      <p>Percentages are each region's share of the summed load. Toes = first row, forefoot = rows 2–3,
-      midfoot = row 4, heel = rows 5–6. Inside/outside uses the zone's side of the foot's centre line; centre zones count half.</p>
-      <p>Without calibration the values are relative and zones are not gain-matched. With <b>zone gains</b>,
-      each zone's load is converted to "kg on the puck" with load = c·F<sup>n</sup>: one c per zone, and one
-      exponent n shared by all zones (n = 1 if only one weight was used). The percentages then use these
-      matched values. With the <b>body weight</b> scale the total is shown in kg. It is approximate: part of
-      the weight lands outside the 16 zones and on the boot.</p>
-      <p>CSV export holds raw mV for every frame plus the derived columns, the zero offsets, zone positions
-      and calibration in # lines at the top.</p>
-    </div>
-  </details>
-</div>
+<!-- ============================================================ Settings -->
+<section id="tab-set" class="tab page hidden" role="tabpanel">
+  <div class="card">
+    <p class="h">This insole</p>
+    <p class="about profNote"></p>
+    <div class="set"><div>Foot<small>Which boot the board is on</small></div>
+      <div class="seg"><button type="button" data-side="L">Left</button><button type="button" data-side="R">Right</button></div></div>
+    <div class="set"><label for="optMirror"><span>Mirror zone layout<small>Use if pressing the inside shows up on the outside</small></span>
+      <input type="checkbox" id="optMirror"></label></div>
+    <div class="set"><label for="optLabels"><span>Zone labels<small>Show P numbers on the foot</small></span><input type="checkbox" id="optLabels"></label></div>
+    <div class="set"><div>Edit layout<small>Drag the zones on the foot. Pressing a zone rings it.</small></div>
+      <div class="btns" style="flex-wrap:nowrap;align-items:center"><button id="btnResetLayout" type="button" class="sm">Reset</button><input type="checkbox" id="optEdit" aria-label="Edit layout"></div></div>
+    <div class="set"><div>Zero offsets<small id="zeroInfo">None</small></div><button id="btnClearZero" type="button" class="sm">Clear</button></div>
+  </div>
+  <div class="card">
+    <p class="h">Board</p>
+    <div class="set"><div>Scan rate<small>Frames per second from the board</small></div>
+      <select id="optRate" aria-label="Scan rate"><option>50</option><option>100</option><option>200</option><option>300</option></select></div>
+    <div class="set"><div>Standby<small>Stand on the heel or press BOOT to wake</small></div><button id="btnSleep" type="button" class="sm" disabled>Sleep</button></div>
+    <div class="set"><div>Demo<small>Simulated data, no board needed</small></div><button id="btnDemoSet" type="button" class="sm">Start</button></div>
+  </div>
+  <div class="card">
+    <details id="zonesBox">
+      <summary>Zones (live mV)</summary>
+      <div class="zgrid" id="zgrid"></div>
+    </details>
+  </div>
+  <div class="card">
+    <details>
+      <summary>How the numbers work</summary>
+      <div class="about">
+        <p>Each zone is an FSR in a divider with 47 kΩ. The app turns its voltage into a relative conductance,
+        g = V / (3.3 V − V), which rises roughly in proportion to force. <b>Zero</b> stores each zone's
+        unloaded voltage (plus 25 mV of noise margin) and subtracts it.</p>
+        <p>Percentages are each region's share of the summed load. Toes = first row, forefoot = rows 2–3,
+        midfoot = row 4, heel = rows 5–6. <b>Front</b> = toes + forefoot, <b>back</b> = midfoot + heel.
+        Inside/outside uses the zone's side of the foot's centre line; centre zones count half.</p>
+        <p>Without calibration the values are relative and zones are not gain-matched. With <b>zone gains</b>,
+        each zone's load is converted to "kg on the puck" with load = c·F<sup>n</sup>: one c per zone, and one
+        exponent n shared by all zones (n = 1 if only one weight was used). The percentages then use these
+        matched values. With the <b>body weight</b> scale the total is shown in kg. It is approximate: part of
+        the weight lands outside the 16 zones and on the boot.</p>
+        <p>The pressure map is scaled to the highest recent load, so its colours are relative.</p>
+        <p>CSV export holds raw mV for every frame plus the derived columns, the zero offsets, zone positions
+        and calibration in # lines at the top.</p>
+      </div>
+    </details>
+  </div>
+  <div class="ver">app v1.8</div>
+</section>
 
-<div class="ver">app v1.7</div>
 </div>
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 
 <script>
 // Show any script error on the page, so it can be reported from the phone.
@@ -264,6 +458,7 @@ const C = window.InsoleCore;
 if (!C) throw new Error('core.js did not load: check the connection and reload');
 const { UUID, ZONES, ZI, GRID, DEFAULT_CH2P, REGIONS, VS, ASPECT, GW, GH, MIN_TOTAL } = C;
 const TRAIL_MS = 1500;
+let curTab = 'live';            // the visible tab: live, rec, cal or set
 
 // ---------------------------------------------------------------- settings
 function loadSettings() {
@@ -426,7 +621,7 @@ async function onGattLost() {
     try { await openGatt(); return; } catch (e) { /* try again */ }
   }
   st.mode = 'idle';
-  setStatus('err', 'Disconnected');
+  if (!st.userDisconnect) setStatus('err', 'Disconnected');
   syncButtons();
 }
 
@@ -508,9 +703,11 @@ const heat = document.createElement('canvas'); heat.width = GW; heat.height = GH
 const hctx = heat.getContext('2d'), himg = hctx.createImageData(GW, GH);
 let box = null, footPath = null, dpr = 1;
 
+// Sequential, one hue (blue), dark -> light as the load rises; transparent where there is no load.
 const LUT = (() => {
-  const stops = [[0, [31, 78, 140, 0]], [0.08, [31, 78, 140, 150]], [0.3, [31, 162, 168, 220]],
-    [0.5, [123, 211, 137, 240]], [0.7, [246, 213, 92, 250]], [0.85, [240, 138, 60, 255]], [1, [224, 65, 58, 255]]];
+  const stops = [[0, [14, 61, 126, 0]], [0.06, [14, 61, 126, 140]], [0.22, [23, 87, 172, 210]],
+    [0.42, [35, 112, 205, 240]], [0.62, [51, 140, 237, 255]], [0.82, [106, 171, 241, 255]],
+    [1, [157, 200, 247, 255]]];
   const lut = new Uint8ClampedArray(256 * 4);
   for (let i = 0; i < 256; i++) {
     const v = i / 255;
@@ -524,6 +721,7 @@ const LUT = (() => {
 function layoutCanvas() {
   if (!G) return;
   const w = $('footBox').clientWidth;
+  if (w < 20) return;                    // hidden (another tab, or nothing streaming)
   const h = Math.min(w * 2.05, window.innerHeight * 0.66);
   dpr = window.devicePixelRatio || 1;
   cv.style.height = h + 'px';
@@ -584,12 +782,15 @@ function draw(now) {
     const [X, Y] = px(x, y);
     if (edit) {
       ctx.beginPath(); ctx.arc(X, Y, 12, 0, 7);
-      ctx.fillStyle = z === maxZ ? 'rgba(255,255,255,0.35)' : 'rgba(77,163,255,0.18)'; ctx.fill();
-      ctx.strokeStyle = z === maxZ ? '#fff' : '#4da3ff'; ctx.lineWidth = z === maxZ ? 2.5 : 1.5; ctx.stroke();
+      ctx.fillStyle = z === maxZ ? 'rgba(255,255,255,0.35)' : 'rgba(15,20,28,0.55)'; ctx.fill();
+      ctx.strokeStyle = z === maxZ ? '#fff' : '#b8c2d0'; ctx.lineWidth = z === maxZ ? 2.5 : 1.5; ctx.stroke();
       ctx.fillStyle = '#e8edf4'; ctx.fillText('P' + ZONES[z], X, Y);
     } else {
-      ctx.beginPath(); ctx.arc(X, Y, 2.2, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.45)'; ctx.fill();
-      if (S.labels) { ctx.fillStyle = 'rgba(255,255,255,0.6)'; ctx.fillText('P' + ZONES[z], X, Y + 10); }
+      ctx.beginPath(); ctx.arc(X, Y, 2.2, 0, 7); ctx.fillStyle = 'rgba(255,255,255,0.5)'; ctx.fill();
+      if (S.labels) {
+        ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(10,14,20,0.55)'; ctx.strokeText('P' + ZONES[z], X, Y + 10);
+        ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillText('P' + ZONES[z], X, Y + 10);
+      }
     }
   });
 
@@ -607,12 +808,15 @@ function draw(now) {
   const tr = st.trail;
   while (tr.length && now - tr[0][2] > TRAIL_MS) tr.shift();
   ctx.lineCap = 'round';
-  for (let i = 1; i < tr.length; i++) {
+  // two passes (dark casing, then white) so the trail reads on the lightest heat colours
+  for (const pass of [0, 1]) for (let i = 1; i < tr.length; i++) {
     if (tr[i][2] - tr[i - 1][2] > 200) continue;
     const a = 1 - (now - tr[i][2]) / TRAIL_MS;
     const [x1, y1] = px(tr[i - 1][0], tr[i - 1][1]), [x2, y2] = px(tr[i][0], tr[i][1]);
-    ctx.strokeStyle = `rgba(255,255,255,${0.7 * a})`; ctx.lineWidth = 1 + 2.5 * a;
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+    if (pass) { ctx.strokeStyle = `rgba(255,255,255,${0.85 * a})`; ctx.lineWidth = 1 + 2 * a; }
+    else { ctx.strokeStyle = `rgba(10,14,20,${0.45 * a})`; ctx.lineWidth = 3 + 2 * a; }
+    ctx.stroke();
   }
   if (m && m.loaded) {
     const [X, Y] = px(m.cx, m.cy);
@@ -645,6 +849,108 @@ const endDrag = () => {
 cv.addEventListener('pointerup', endDrag);
 cv.addEventListener('pointercancel', endDrag);
 
+// ---------------------------------------------------------------- timeline: front % and inside %, last 10 s
+// One 0-100 % axis, 2px lines, a gap where the foot is unloaded, crosshair + tooltip on hover or touch.
+const TL_MS = 10000, TL_STEP = 40;
+const tl = { cv: $('tl'), ctx: $('tl').getContext('2d'), buf: [], last: 0, w: 0, h: 0, dpr: 1, hx: null, hideT: 0 };
+const SER = [{ name: 'Front', col: '#338ced', i: 1 }, { name: 'Inside', col: '#e76624', i: 2 }];
+
+function tlLayout() {
+  const w = tl.cv.parentElement.clientWidth;
+  if (w < 20) return;
+  tl.dpr = window.devicePixelRatio || 1; tl.w = w; tl.h = 150;
+  tl.cv.width = Math.round(w * tl.dpr); tl.cv.height = Math.round(tl.h * tl.dpr);
+}
+if (window.ResizeObserver) new ResizeObserver(tlLayout).observe(tl.cv.parentElement);
+else window.addEventListener('resize', tlLayout);
+
+function tlPush(now, m) {
+  if (now - tl.last < TL_STEP) return;
+  tl.last = now;
+  tl.buf.push(m && m.loaded ? [now, m.reg[0] + m.reg[1], m.medial] : [now, null, null]);
+  while (tl.buf.length && now - tl.buf[0][0] > TL_MS + 1000) tl.buf.shift();
+}
+
+function tlDraw(now) {
+  if (!tl.w || tl.cv.offsetParent === null) return;
+  const c = tl.ctx, W = tl.w, H = tl.h, L = 34, R = 40, T = 8, B = 20, pw = W - L - R, ph = H - T - B;
+  const X = t => L + pw * (1 - (now - t) / TL_MS), Y = v => T + ph * (1 - v / 100);
+  c.setTransform(tl.dpr, 0, 0, tl.dpr, 0, 0);
+  c.clearRect(0, 0, W, H);
+  c.font = '10.5px -apple-system,system-ui,sans-serif'; c.textBaseline = 'middle';
+  // grid and axis labels (recessive)
+  [0, 50, 100].forEach(v => {
+    c.strokeStyle = v === 50 ? '#344156' : '#232d3b'; c.lineWidth = 1; c.setLineDash(v === 50 ? [3, 4] : []);
+    c.beginPath(); c.moveTo(L, Math.round(Y(v)) + 0.5); c.lineTo(L + pw, Math.round(Y(v)) + 0.5); c.stroke();
+    c.fillStyle = '#8a96a8'; c.textAlign = 'right'; c.fillText(v + '%', L - 6, Y(v));
+  });
+  c.setLineDash([]);
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic';
+  [[TL_MS, '−10 s'], [TL_MS / 2, '−5 s'], [0, 'now']].forEach(([ago, s], k) => {
+    c.textAlign = k === 0 ? 'left' : k === 2 ? 'right' : 'center';
+    c.fillText(s, L + pw * (1 - ago / TL_MS), H - 5);
+  });
+  // lines
+  const buf = tl.buf;
+  c.save(); c.beginPath(); c.rect(L, 0, pw, H); c.clip();
+  c.lineWidth = 2; c.lineJoin = 'round'; c.lineCap = 'round';
+  SER.forEach(s => {
+    c.strokeStyle = s.col; c.beginPath();
+    let pen = false, prevT = 0;
+    for (const p of buf) {
+      const v = p[s.i];
+      if (v === null || p[0] - prevT > 250) pen = false;
+      prevT = p[0];
+      if (v === null) continue;
+      if (pen) c.lineTo(X(p[0]), Y(v)); else { c.moveTo(X(p[0]), Y(v)); pen = true; }
+    }
+    c.stroke();
+  });
+  c.restore();
+  // end labels: the latest value of each line, in text colour, nudged apart if they would overlap
+  const lastP = buf.length ? buf[buf.length - 1] : null;
+  if (lastP && lastP[1] !== null && now - lastP[0] < 500) {
+    const ys = SER.map(s => Y(lastP[s.i]));
+    if (Math.abs(ys[0] - ys[1]) < 14) { const mid = (ys[0] + ys[1]) / 2, up = ys[0] <= ys[1] ? -7 : 7; ys[0] = mid + up; ys[1] = mid - up; }
+    SER.forEach((s, k) => {
+      const y0 = Y(lastP[s.i]);
+      c.beginPath(); c.arc(X(lastP[0]), y0, 3.5, 0, 7); c.fillStyle = s.col; c.fill();
+      c.lineWidth = 2; c.strokeStyle = '#161d28'; c.stroke();
+      c.fillStyle = '#e8edf4'; c.font = '600 11.5px -apple-system,system-ui,sans-serif';
+      c.textAlign = 'left'; c.textBaseline = 'middle';
+      c.fillText(Math.round(lastP[s.i]) + '%', L + pw + 7, Math.min(H - B, Math.max(T, ys[k])));
+    });
+  }
+  // crosshair + tooltip
+  const tip = $('tip');
+  if (tl.hx === null || !buf.length) { tip.classList.add('hidden'); return; }
+  const tAt = now - (1 - (Math.min(L + pw, Math.max(L, tl.hx)) - L) / pw) * TL_MS;
+  let best = null;
+  for (const p of buf) if (!best || Math.abs(p[0] - tAt) < Math.abs(best[0] - tAt)) best = p;
+  if (!best || Math.abs(best[0] - tAt) > 300 || now - best[0] > TL_MS) { tip.classList.add('hidden'); return; }
+  const xx = Math.round(X(best[0])) + 0.5;
+  c.strokeStyle = '#8a96a8'; c.lineWidth = 1;
+  c.beginPath(); c.moveTo(xx, T); c.lineTo(xx, T + ph); c.stroke();
+  if (best[1] !== null) SER.forEach(s => {
+    c.beginPath(); c.arc(xx, Y(best[s.i]), 4.5, 0, 7); c.fillStyle = s.col; c.fill();
+    c.lineWidth = 2; c.strokeStyle = '#161d28'; c.stroke();
+  });
+  const ago = ((now - best[0]) / 1000).toFixed(1);
+  tip.innerHTML = `<div class="t">${ago === '0.0' ? 'now' : '−' + ago + ' s'}</div>` + (best[1] === null
+    ? '<div>No load</div>'
+    : SER.map(s => `<div><i class="sw ${s.i === 1 ? 's1' : 's2'}"></i>${s.name}<b>${Math.round(best[s.i])}%</b></div>`).join(''));
+  tip.classList.remove('hidden');
+  const tw = tip.offsetWidth;
+  tip.style.left = (xx + 12 + tw < W ? xx + 12 : xx - 12 - tw) + 'px';
+}
+
+const tlPoint = e => { const r = tl.cv.getBoundingClientRect(); tl.hx = e.clientX - r.left; clearTimeout(tl.hideT); };
+tl.cv.addEventListener('pointermove', tlPoint);
+tl.cv.addEventListener('pointerdown', tlPoint);
+tl.cv.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') tl.hx = null; });
+tl.cv.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') tl.hideT = setTimeout(() => { tl.hx = null; }, 1500); });
+tl.cv.addEventListener('pointercancel', () => { tl.hx = null; });
+
 // ---------------------------------------------------------------- side panel
 $('regions').innerHTML = REGIONS.map(([name], i) =>
   `<div class="metric"><div class="mrow"><span>${name}</span><b id="r${i}">–</b></div><div class="bar"><i id="rb${i}"></i></div></div>`).join('');
@@ -671,11 +977,18 @@ const fmtTime = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStar
 
 function updateDom(now) {
   const m = st.m, streaming = st.mode === 'live' || st.mode === 'demo';
-  if (!streaming || !st.hasData) $('loadState').textContent = streaming ? 'Waiting for data' : 'Connect, or try Demo';
-  else $('loadState').textContent = !S.tare ? 'Not zeroed: lift the foot and tap Zero'
+  $('loadState').textContent = !streaming ? (st.mode === 'reconnecting' ? 'Reconnecting…' : 'Not streaming')
+    : !st.hasData ? 'Waiting for data'
     : !m.loaded ? 'No load'
-    : m.kg !== null ? `Share of load · ${m.kg.toFixed(1)} kg` : 'Share of load';
-  $('loadState').classList.toggle('warn', streaming && st.hasData && !S.tare);
+    : m.kg !== null ? `${m.kg.toFixed(1)} kg on this foot` : 'Share of load';
+  // the demo makes up its own data, so it doesn't nag about zeroing
+  $('zeroBar').classList.toggle('hidden', !(st.mode === 'live' && st.hasData && !S.tare && !st.cal));
+  $('btnZero2').disabled = !!st.rec;
+  const fr = m && m.loaded ? m.reg[0] + m.reg[1] : null;
+  $('frontPct').textContent = fr === null ? '–' : Math.round(fr) + '%';
+  $('backPct').textContent = fr === null ? '–' : Math.round(100 - fr) + '%';
+  $('splitF').style.width = (fr === null ? 0 : fr) + '%';
+  $('splitR').style.width = (fr === null ? 0 : 100 - fr) + '%';
   REGIONS.forEach((_, i) => {
     const v = m && m.loaded ? m.reg[i] : null;
     $('r' + i).textContent = v === null ? '–' : Math.round(v) + '%';
@@ -697,9 +1010,9 @@ function updateDom(now) {
   $('stats').textContent = parts.join(' · ');
   syncBatt(streaming);
 
-  if (st.rec) $('btnRec').textContent = '■ Stop ' + fmtTime((now - st.rec.start) / 1000);
+  if (st.rec) $('btnRec').textContent = '■ Stop · ' + fmtTime((now - st.rec.start) / 1000);
 
-  if ($('zonesBox').open) {
+  if ($('zonesBox').open && curTab === 'set') {
     ZONES.forEach((p, z) => {
       const el = $('zv' + p); if (!el) return;
       el.textContent = st.hasData ? Math.round(st.cur[z]) : '–';
@@ -719,13 +1032,14 @@ function tick(now) {
     const peak = Math.max(...st.m.loads);
     st.scale = Math.max(0.3, peak, st.scale * 0.995);
     if (st.m.loaded) st.trail.push([st.m.cx, st.m.cy, now]);
+    tlPush(now, st.m);
   }
   const pn = performance.now();
   if (pn - st.hzT > 1000) { st.hz = st.cnt * 1000 / (pn - st.hzT); st.cnt = 0; st.hzT = pn; }
   if (st.tare && now > st.tare.until) finishZero();
   if (st.cal) calTick(now);
   if (st.rec && pn - st.rec.lastSave > FLUSH_MS) flushRec();
-  draw(now);
+  if (curTab === 'live') { draw(now); tlDraw(now); }
   if (now - lastDom > 66) { updateDom(now); lastDom = now; }
 }
 
@@ -791,7 +1105,7 @@ function calShow(on) {
   $('btnCalBack').classList.toggle('hidden', !on || st.cal.kind !== 'zone');
   $('btnCalSkip').classList.toggle('hidden', !on || st.cal.kind !== 'zone');
   $('btnCalStop').textContent = on && st.cal.kind === 'zone' ? 'Finish' : 'Cancel';
-  if (on) $('calRun').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (on) { showTab('live'); window.scrollTo({ top: 0 }); }
 }
 
 function calMsg(big, sub) { $('calMsg').textContent = big; $('calSub').textContent = sub || ''; }
@@ -1092,8 +1406,10 @@ const esc = s => String(s).replace(/[&<>"]/g, ch => ({ '&': '&amp;', '<': '&lt;'
 
 async function refreshRecList() {
   const recs = await listRecs();
-  $('recCount').textContent = recs.length ? `(${recs.length})` : '';
-  $('recList').innerHTML = !recs.length ? '<p class="about">No recordings yet.</p>' : recs.map(m => {
+  $('recCount').textContent = recs.length;
+  $('recCount').classList.toggle('hidden', !recs.length);
+  $('recList').innerHTML = !recs.length
+    ? '<div class="recempty"><b>No recordings yet</b>Start one on the Live tab with ● Record.</div>' : recs.map(m => {
     const live = st.rec && st.rec.meta.id === m.id;
     const when = new Date(m.date).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
     const notes = [`${(m.frames || 0).toLocaleString()} frames`, `${m.rate} Hz`];
@@ -1107,13 +1423,13 @@ async function refreshRecList() {
     return `<div class="recrow" data-id="${esc(m.id)}">
       <div><b>${esc(when)}</b> · ${esc(m.device)} · ${fmtTime(m.duration || 0)}<small>${esc(notes.join(' · '))}</small></div>
       ${live ? '' : `<div class="btns"><button data-act="full">Full CSV</button><button data-act="raw">Raw CSV</button>
-        <button data-act="del">Delete</button></div>`}
+        <button data-act="del" class="del">Delete</button></div>`}
       ${prep ? `<div class="prep">${prep}</div>` : ''}</div>`;
   }).join('');
   let usage = '';
   try { if (navigator.storage && navigator.storage.estimate) usage = ` · ${fmtMB((await navigator.storage.estimate()).usage || 0)} used`; } catch (e) {}
   $('recStore').textContent = `Saved in this browser as you record${usage}. The browser can clear its storage, ` +
-    'so export the recordings you want to keep.';
+    'so export the recordings you want to keep. Full CSV adds the derived columns to the raw mV.';
 }
 
 $('recList').addEventListener('click', async e => {
@@ -1154,15 +1470,25 @@ function setStatus(kind, text) {
 
 function syncButtons() {
   const live = st.mode === 'live', demo = st.mode === 'demo', streaming = live || demo;
-  $('btnConnect').textContent = live ? 'Disconnect' : 'Connect';
-  $('btnConnect').className = live ? '' : 'primary';   // keeps its place in .connectRow
-  $('btnDemo').textContent = demo ? 'Stop demo' : 'Demo';
+  const linked = live || st.mode === 'reconnecting';
+  $('btnConnect').textContent = linked ? 'Disconnect' : 'Connect';
+  $('btnConnect').className = 'sm' + (linked ? '' : ' primary');
+  $('btnDemoSet').textContent = demo ? 'Stop' : 'Start';
+  // the Live tab: onboarding when nothing is connected, the dashboard otherwise
+  const showDash = st.mode !== 'idle' || !!st.rec;
+  $('empty').classList.toggle('hidden', showDash);
+  $('dash').classList.toggle('hidden', !showDash);
+  $('demoBar').classList.toggle('hidden', !demo);
+  document.body.classList.toggle('docked', showDash && curTab === 'live');
+  $('liveDot').classList.toggle('hidden', !st.rec);
+  $('calNeed').classList.toggle('hidden', live && !!S.tare);
+  $('calNeed').textContent = !live ? 'Connect the board to calibrate.' : 'Zero the board first (Live tab).';
+  if (showDash) requestAnimationFrame(() => { layoutCanvas(); tlLayout(); });
   // a recording keeps the settings from its start, so zero and calibrate between recordings
   $('btnZero').disabled = !streaming || !!st.rec;
-  $('btnZero').classList.toggle('attn', streaming && !S.tare && !st.rec);
+  $('btnZero').classList.toggle('attn', live && !S.tare && !st.rec);
   $('btnZero').title = st.rec ? 'Stop the recording to zero' : '';
   $('btnRec').disabled = !streaming && !st.rec;
-  $('btnExport').disabled = !!st.rec;
   $('btnSleep').disabled = !live;
   $('btnCalZones').disabled = !live || !!st.cal || !!st.rec;
   $('btnCalBw').disabled = !live || !!st.cal || !!st.rec;
@@ -1185,21 +1511,32 @@ function syncSettingsUi() {
 }
 
 let toastTimer = 0;
+// tabs
+function showTab(name) {
+  curTab = name;
+  document.querySelectorAll('nav.tabs [data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
+  document.querySelectorAll('section.tab').forEach(s => s.classList.toggle('hidden', s.id !== 'tab-' + name));
+  if (name === 'rec') refreshRecList();
+  syncButtons();
+}
+document.querySelectorAll('nav.tabs [data-tab]').forEach(b => b.onclick = () => {
+  if (curTab !== b.dataset.tab) { showTab(b.dataset.tab); window.scrollTo({ top: 0 }); }
+});
+
 function toast(msg) {
   const el = $('toast'); el.textContent = msg; el.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
 }
 
-$('btnConnect').onclick = () => (st.mode === 'live' ? disconnect() : connect());
-$('btnDemo').onclick = () => (st.mode === 'demo' ? stopDemo() : startDemo());
+const onConnect = () => (st.mode === 'live' || st.mode === 'reconnecting' ? disconnect() : connect());
+$('btnConnect').onclick = onConnect;
+$('btnConnect2').onclick = onConnect;
+$('btnDemo').onclick = () => { showTab('live'); startDemo(); };
+$('btnDemoStop').onclick = stopDemo;
+$('btnDemoSet').onclick = () => { if (st.mode === 'demo') stopDemo(); else { showTab('live'); startDemo(); } };
 $('btnZero').onclick = startZero;
+$('btnZero2').onclick = startZero;
 $('btnRec').onclick = toggleRec;
-$('btnExport').onclick = () => {
-  $('recBox').open = true;
-  refreshRecList();
-  $('recBox').scrollIntoView({ block: 'start', behavior: 'smooth' });
-};
-$('recBox').addEventListener('toggle', () => { if ($('recBox').open) refreshRecList(); });
 document.querySelectorAll('[data-side]').forEach(b => b.onclick = () => {
   if (S.side === b.dataset.side) return;
   S.side = b.dataset.side; S.custom = null; save(); buildGeometry(); syncSettingsUi();
@@ -1224,7 +1561,10 @@ $('btnCalClear').onclick = clearCal;
   $(id).onchange = e => { try { localStorage.setItem(k, e.target.value); } catch (x) {} };
 });
 
-if (!navigator.bluetooth) $('noBt').classList.remove('hidden');
+if (!navigator.bluetooth) {
+  $('noBt').classList.remove('hidden');
+  $('btnDemo').className = 'primary'; $('btnConnect2').className = '';
+}
 fitCal();
 buildGeometry();
 syncSettingsUi();

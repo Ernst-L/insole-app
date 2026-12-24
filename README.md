@@ -11,16 +11,23 @@ Web Bluetooth only works on an **https** page (or `http://localhost`).
   **Bluefy** browser from the App Store. Safari cannot use Bluetooth.
 - **Windows PC (Chrome or Edge):** in this folder run `python -m http.server 8000`, then open
   `http://localhost:8000`.
-- **No board:** tap **Demo**, or open `index.html?demo`.
+- **No board:** tap **Try the demo**, or open `index.html?demo`.
 
 ## Use
 
+The app has four tabs: **Live**, **Recordings**, **Calibrate** and **Settings** (along the bottom on a
+phone, along the top on a computer).
+
 1. **Connect**, then pick `FS-INS R` (or `L`).
 2. Lift the foot off the insole and tap **Zero**. This stores the unloaded voltages; they are kept between visits.
-   Until then the app shows "Not zeroed". If zones read above 300 mV or move while zeroing, it asks before
+   Until then an amber "Not zeroed" banner with its own Zero button shows (not in the demo). If zones read above 300 mV or move while zeroing, it asks before
    using them (a laced boot can press zones legitimately).
-3. Watch the heatmap, the centre of pressure (white dot and trail), the toe/forefoot/midfoot/heel shares and the inside/outside edge split.
-4. **Record**, then **Stop**. **Export** opens the **Recordings** list: pick **Full CSV** (raw mV, derived
+3. Watch the live view: **Front / Back** (toes + forefoot against midfoot + heel) and **Inside / Outside**
+   in large numbers, the pressure map (one blue scale, darker = less, lighter = more, relative to the
+   highest recent load) with the centre of pressure (white dot and trail), the four region shares, and a
+   chart of front % and inside % over the last 10 s. Touch or hover the chart to read a moment.
+4. **Record**, then **Stop** (the bar at the bottom shows the elapsed time; a red dot on the Live tab shows a
+   recording is running). Open the **Recordings** tab: pick **Full CSV** (raw mV, derived
    columns and `vbat_mV`) or **Raw CSV** (mV and `vbat_mV` only, about 40 % of the size), wait for it to be
    prepared, then tap **Save** to share or download it.
 
@@ -56,9 +63,9 @@ in `#` lines.
 
 Each board name (`FS-INS L`, `FS-INS R`) keeps its own zero, calibration and zone layout; Demo has its own
 too. A recording copies these when it starts, and the CSV is computed from that copy, so re-zeroing or
-recalibrating before **Export** does not change it. Zero and calibration are disabled while recording.
+recalibrating before exporting does not change it. Zero and calibration are disabled while recording.
 
-Settings: foot side, mirror the zone layout, zone labels, drag zones to new positions ("Edit layout"; the
+Settings: the demo, foot side, mirror the zone layout, zone labels, drag zones to new positions ("Edit layout"; the
 zone you press gets a ring), scan rate, standby. In standby (firmware 1.1) the board wakes when you stand on the heel for about a
 second or press its BOOT button; it also goes into standby by itself after 5 min with no connection, or
 when BOOT is held for 2 s.
