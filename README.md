@@ -17,6 +17,8 @@ Web Bluetooth only works on an **https** page (or `http://localhost`).
 
 1. **Connect**, then pick `FS-INS R` (or `L`).
 2. Lift the foot off the insole and tap **Zero**. This stores the unloaded voltages; they are kept between visits.
+   Until then the app shows "Not zeroed". If zones read above 300 mV or move while zeroing, it asks before
+   using them (a laced boot can press zones legitimately).
 3. Watch the heatmap, the centre of pressure (white dot and trail), the toe/forefoot/midfoot/heel shares and the inside/outside edge split.
 4. **Record**, then **Stop**, then **Export** to share or save a CSV (raw mV per frame plus derived columns,
    and the cell voltage in `vbat_mV`).
@@ -43,6 +45,10 @@ Open **Calibrate** (needs the board connected and a **Zero** first).
 Percentages and the centre of pressure use the gain-matched values once zone gains exist.
 The CSV keeps the raw mV and raw load, and adds `_force` columns, `total_kg` and the calibration
 in `#` lines.
+
+Each board name (`FS-INS L`, `FS-INS R`) keeps its own zero, calibration and zone layout; Demo has its own
+too. A recording copies these when it starts, and the CSV is computed from that copy, so re-zeroing or
+recalibrating before **Export** does not change it. Zero and calibration are disabled while recording.
 
 Settings: foot side, mirror the zone layout, zone labels, drag zones to new positions ("Edit layout"; the
 zone you press gets a ring), scan rate, sleep the board.
